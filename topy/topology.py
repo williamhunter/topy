@@ -10,7 +10,8 @@
 import os
 
 import numpy as np
-from pysparse import superlu, itsolvers, precon
+from scipy import sparse
+from scipy.sparse import linalg as splinalg
 
 from .utils import get_logger
 from .parser import tpd_file2dict, config2dict
@@ -176,8 +177,6 @@ class Topology:
         self.rfree = self.r[self.freedof] #  Modified load vector (free dof)
         self.d = np.zeros_like(self.r) #  Displacement vector
         self.dfree = np.zeros_like(self.rfree) #  Modified load vector (free dof)
-        # Determine which rows and columns must be deleted from global K:
-        self._rcfixed = np.where(np.in1d(self.alldof, self.fixdof), 0, 1)
 
         # Print this to screen, just so that the user knows what type of
         # problem is being solved:
@@ -247,16 +246,8 @@ class Topology:
             self.rfreeout = self.rout[self.freedof]
             self.dout = np.zeros_like(self.rout)
             self.dfreeout = np.zeros_like(self.rfreeout)
-            ksin = np.ones(self.loaddof.shape, dtype='int') * KDATUM
-            ksout = np.ones(self.loaddofout.shape, dtype='int') * KDATUM
-            maskin = np.ones(self.loaddof.shape, dtype='int')
-            maskout = np.ones(self.loaddofout.shape, dtype='int')
-            if len(ksin) > 1:
-                self.K.update_add_mask_sym([ksin, ksin], self.loaddof, maskin)
-                self.K.update_add_mask_sym([ksout, ksout], self.loaddofout, maskout)
-            else:
-                self.K.update_add_mask_sym([ksin], self.loaddof, maskin)
-                self.K.update_add_mask_sym([ksout], self.loaddofout, maskout)
+            self.K = _add_springs(self.K, self.loaddof, KDATUM)
+            self.K = _add_springs(self.K, self.loaddofout, KDATUM)
 
     def fea(self):
         """
@@ -277,35 +268,21 @@ class Topology:
         if self.itercount >= MAX_ITERS:
             raise Exception('Maximum internal number of iterations exceeded!')
 
-        Kfree = self._updateK(self.K.copy())
+        Kfree = self._updateK(self.K)
 
         if self.dofpn < 3 and self.nelz == 0: #  Direct solver
-            Kfree = Kfree.to_csr() #  Need CSR for SuperLU factorisation
-            lu = superlu.factorize(Kfree)
-            lu.solve(self.rfree, self.dfree)
+            # SuperLU factorisation, with the settings for a symmetric matrix:
+            lu = splinalg.splu(Kfree, permc_spec='MMD_AT_PLUS_A', \
+                diag_pivot_thresh=0, options={'SymmetricMode': True})
+            self.dfree = lu.solve(self.rfree)
             if self.probtype == 'mech':
-                lu.solve(self.rfreeout, self.dfreeout)  # mechanism synthesis
+                self.dfreeout = lu.solve(self.rfreeout)  # mechanism synthesis
         else: #  Iterative solver for 3D problems
-            Kfree = Kfree.to_sss()
-            preK = precon.ssor(Kfree) #  Preconditioned Kfree
-            (info, numitr, relerr) = \
-            itsolvers.pcg(Kfree, self.rfree, self.dfree, 1e-8, 8000, preK)
-            if info < 0:
-                logger.error('PySparse error: Type: {}, '
-                             'at {} iterations'.format(info, numitr))
-                raise Exception('Solution for FEA did not converge.')
-            else:
-                logger.debug('ToPy: Solution for FEA converged after '
-                             '{} iterations'.format(numitr))
+            preK = _ssor(Kfree) #  Preconditioner for Kfree
+            self.dfree = self._pcg(Kfree, self.rfree, self.dfree, preK)
             if self.probtype == 'mech':  # mechanism synthesis
-                (info, numitr, relerr) = \
-                itsolvers.pcg(Kfree, self.rfreeout, self.dfreeout, 1e-8, \
-                    8000, preK)
-                if info < 0:
-                    logger.error('PySparse error: Type: {}, '
-                                 'at {} iterations'.format(info, numitr))
-                    raise Exception('Solution for FEA of adjoint load '
-                                    'case did not converge.')
+                self.dfreeout = self._pcg(Kfree, self.rfreeout, \
+                    self.dfreeout, preK)
 
         # Update displacement vectors:
         self.d[self.freedof] = self.dfree
@@ -347,13 +324,13 @@ class Topology:
         else:
             rmin3 = rmin
             U, V, W = np.indices((self.nelx, self.nely, self.nelz))
-            for i in xrange(self.nelx):
+            for i in range(self.nelx):
                 umin, umax = np.maximum(i - rmin - 1, 0),\
                              np.minimum(i + rmin + 2, self.nelx + 1)
-                for j in xrange(self.nely):
+                for j in range(self.nely):
                     vmin, vmax = np.maximum(j - rmin - 1, 0),\
                                  np.minimum(j + rmin + 2, self.nely + 1)
-                    for k in xrange(self.nelz):
+                    for k in range(self.nelz):
                         wmin, wmax = np.maximum(k - rmin3 - 1, 0),\
                                      np.minimum(k + rmin3 + 2, self.nelz + 1)
                         u = U[umin:umax, vmin:vmax, wmin:wmax]
@@ -564,43 +541,101 @@ class Topology:
     # ===================================
     # === Private methods and helpers ===
     # ===================================
+    def _pcg(self, K, r, d0, preK):
+        """
+        Solve [K]{d} = {r} with the preconditioned conjugate gradient method,
+        starting from {d0}. Return {d}.
+
+        """
+        numitr = [0]
+        def count(_):
+            numitr[0] += 1
+        d, info = splinalg.cg(K, r, x0=d0, rtol=1e-8, atol=0, maxiter=8000, \
+            M=preK, callback=count)
+        if info != 0:
+            logger.error('Solver error: Type: {}, '
+                         'at {} iterations'.format(info, numitr[0]))
+            raise Exception('Solution for FEA did not converge.')
+        logger.debug('ToPy: Solution for FEA converged after '
+                     '{} iterations'.format(numitr[0]))
+        return d
+
+    def _elemdofs(self):
+        """
+        Return the DOF numbers of all the elements, one row per element, in
+        the order of the flattened design variables array.
+
+        """
+        if self.nelz == 0: #  2D problem
+            ely, elx = np.indices((self.nely, self.nelx))
+            first = ely + elx * (self.nely + 1)
+        else: #  3D problem
+            elz, ely, elx = np.indices((self.nelz, self.nely, self.nelx))
+            first = ely + elx * (self.nely + 1) + \
+                elz * (self.nelx + 1) * (self.nely + 1)
+        return self.dofpn * first.reshape(-1, 1) + self.e2sdofmapi
+
     def _updateK(self, K):
         """
         Update the global stiffness matrix by looking at each element's
         contribution i.t.o. design domain density and the penalisation factor.
-        Return unconstrained stiffness matrix.
+        Return the stiffness matrix of the free DOF, i.e., without the
+        constrained rows and columns. [K] itself is not changed.
 
         """
-        if self.nelz == 0: #  2D problem
-            for elx in xrange(self.nelx):
-                for ely in xrange(self.nely):
-                    e2sdofmap = self.e2sdofmapi + self.dofpn *\
-                    (ely + elx * (self.nely + 1))
-                    if self.probtype == 'comp' or self.probtype == 'mech':
-                        updatedKe = self.desvars[ely, elx] ** self.p * self.Ke
-                    elif self.probtype == 'heat':
-                        updatedKe = (VOID + (1 - VOID) * \
-                        self.desvars[ely, elx] ** self.p) * self.Ke
-                    mask = np.ones(e2sdofmap.size, dtype=int)
-                    K.update_add_mask_sym(updatedKe, e2sdofmap, mask)
-        else: #  3D problem
-            for elz in xrange(self.nelz):
-                for elx in xrange(self.nelx):
-                    for ely in xrange(self.nely):
-                        e2sdofmap = self.e2sdofmapi + self.dofpn *\
-                                    (ely + elx * (self.nely + 1) + elz *\
-                                    (self.nelx + 1) * (self.nely + 1))
-                        if self.probtype == 'comp' or self.probtype == 'mech':
-                            updatedKe = self.desvars[elz, ely, elx] ** \
-                            self.p * self.Ke
-                        elif self.probtype == 'heat':
-                            updatedKe = (VOID + (1 - VOID) * \
-                            self.desvars[elz, ely, elx] ** self.p) * self.Ke
-                        mask = np.ones(e2sdofmap.size, dtype=int)
-                        K.update_add_mask_sym(updatedKe, e2sdofmap, mask)
+        if self.probtype == 'heat':
+            fac = VOID + (1 - VOID) * self.desvars ** self.p
+        else:  # 'comp' or 'mech'
+            fac = self.desvars ** self.p
 
-        K.delete_rowcols(self._rcfixed) #  Del constrained rows and columns
-        return K
+        # All the element matrices are assembled at once. Entries that share a
+        # row and column are summed when the matrix is created:
+        dofs = self._elemdofs()
+        n = dofs.shape[1]
+        rows = np.repeat(dofs, n, axis=1).ravel()
+        cols = np.tile(dofs, (1, n)).ravel()
+        vals = np.outer(fac.ravel(), self.Ke.ravel()).ravel()
+        K = K + sparse.csc_matrix((vals, (rows, cols)), shape=K.shape)
+
+        # Keep only the free rows and columns:
+        return K[self.freedof][:, self.freedof].tocsc()
+
+
+# ===============
+# === Helpers ===
+# ===============
+def _add_springs(K, dof, k):
+    """
+    Return [K] with springs of stiffness k added at the given DOF (used for
+    mechanism synthesis).
+
+    Two DOF are coupled, i.e., k is added to the off-diagonal terms as well.
+    This is how ToPy has always done it. More than two is not supported.
+
+    """
+    if len(dof) > 2:
+        raise Exception('Mechanism synthesis is limited to two loaded input \
+            and two loaded output DOF.')
+    rows = np.repeat(dof, len(dof))
+    cols = np.tile(dof, len(dof))
+    vals = np.full(rows.shape, k)
+    return K + sparse.csc_matrix((vals, (rows, cols)), shape=K.shape)
+
+def _ssor(K):
+    """
+    Return the SSOR preconditioner (relaxation factor of 1) for a symmetric
+    matrix [K] = [L] + [D] + [L]^T as a linear operator, i.e., the inverse of
+    ([L] + [D]) [D]^-1 ([L] + [D])^T.
+
+    """
+    diag = K.diagonal()
+    # Already triangular, thus 'factorising' it without pivoting or reordering
+    # has no fill-in; it's only a fast way to do the triangular solves:
+    low = splinalg.splu(sparse.tril(K, format='csc'), permc_spec='NATURAL', \
+        diag_pivot_thresh=0, options={'SymmetricMode': True})
+    def solve(r):
+        return low.solve(diag * low.solve(r), trans='T')
+    return splinalg.LinearOperator(K.shape, matvec=solve, dtype=float)
 
 
 # EOF topology.py
