@@ -1,4 +1,4 @@
-![pytest](https://github.com/mlaradji/topy/workflows/pytest/badge.svg)
+![pytest](https://github.com/williamhunter/topy/actions/workflows/pytest.yml/badge.svg?branch=master)
 
 # ToPy
 <div align="center">
@@ -13,26 +13,23 @@ Please refer to the [ToPy Wiki](https://github.com/williamhunter/topy/wiki) for 
 An [example TPD file and solution/result](https://github.com/williamhunter/ToPy/wiki/Examples-of-ToPy-results)
 
 ## Installation
-**NOTE**: I've added a 0.4.1 release, which is older then the master branch, but will get you up and running with Python 2 and
-Pysparse if you're willing to use the Anaconda Python distribution
-
-Once you've downloaded the dependencies (see the [INSTALL](https://github.com/williamhunter/topy/blob/master/INSTALL.md)
-file) all you need to do is the following:
-
-Download the latest **stable release** from here: https://github.com/williamhunter/topy/releases/latest
-
-Then do
+ToPy requires Python 3.9 or newer. Its dependencies (NumPy, SciPy, matplotlib, SymPy and PyVTK) are installed
+automatically:
 
 ```bash
-$ cd topy/topy
-$ python setup.py install
+$ git clone https://github.com/williamhunter/topy.git
+$ cd topy
+$ pip install .
 ```
 
+See the [INSTALL](https://github.com/williamhunter/topy/blob/master/INSTALL.md) file for more detail, including how to use
+a virtual environment.
 
-### ToPy and Python 3
-ToPy is fairly old. I started working on it in 2005 and finished it around 2009, so that implies that the stable release only 
-works with Python 2. You can however pull the latest "unstable" version, which should work with Python 3 (thanks to the
-efforts of other people).
+### ToPy and Python 2
+ToPy is fairly old. I started working on it in 2005 and finished it around 2009, so it was written for Python 2 and
+Pysparse. The latest version uses SciPy instead of Pysparse and no longer works with Python 2. If you still need
+Python 2, use the [0.4.1 release](https://github.com/williamhunter/topy/releases/tag/0.4.1) with the Anaconda Python
+distribution.
 
 ## Getting started
 The main class of **ToPy** is 'Topology'. It defines the main constraints,

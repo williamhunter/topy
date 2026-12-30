@@ -8,7 +8,7 @@
 """
 
 import numpy as np
-from pysparse import spmatrix
+from scipy import sparse
 
 from .utils import get_logger
 from .elements import *
@@ -210,8 +210,8 @@ def _parse_dict(d):
     # The following entries are created and added to the dictionary,
     # they are not specified in the ToPy problem definition file:
     Ksize = d['DOF_PN'] * (d['NUM_ELEM_X'] + 1) * (d['NUM_ELEM_Y'] + 1) * \
-    (d['NUM_ELEM_Z'] + 1) #  Memory allocation hint for PySparse
-    d['K'] = spmatrix.ll_mat_sym(Ksize, Ksize) #  Global stiffness matrix
+    (d['NUM_ELEM_Z'] + 1) #  Number of DOF in the structure
+    d['K'] = sparse.csc_matrix((Ksize, Ksize)) #  Global stiffness matrix
     d['E2SDOFMAPI'] =  _e2sdofmapinit(d['NUM_ELEM_X'], d['NUM_ELEM_Y'], \
     d['DOF_PN']) #  Initial element to structure DOF mapping
 
@@ -347,8 +347,8 @@ def _checkparams(d):
         if 'FXTR_NODE_X' not in d or 'FXTR_NODE_Y' not in d:
             logger.info('\n\tToPy warning: Rigid body motion in 2D is possible!\n')
     if d['DOF_PN'] == 3:
-        if not d.has_key('FXTR_NODE_X') or not d.has_key('FXTR_NODE_Y')\
-        or not d.has_key('FXTR_NODE_Z'):
+        if 'FXTR_NODE_X' not in d or 'FXTR_NODE_Y' not in d\
+        or 'FXTR_NODE_Z' not in d:
             logger.info('\n\tToPy warning: Rigid body motion in 3D is possible!\n')
 
 # EOF parser.py
