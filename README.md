@@ -2,7 +2,7 @@
 
 # ToPy
 <div align="center">
-	<img src="./imgsrc/topy_logo3d.png" width="400">
+	<img src="https://raw.githubusercontent.com/williamhunter/topy/master/imgsrc/topy_logo3d.png" width="400">
 </div>
 
 ToPy is a lightweight topology optimization framework for Python that can solve
@@ -15,6 +15,15 @@ An [example TPD file and solution/result](https://github.com/williamhunter/ToPy/
 ## Installation
 ToPy requires Python 3.9 or newer. Its dependencies (NumPy, SciPy, matplotlib, SymPy and PyVTK) are installed
 automatically:
+
+```bash
+$ pip install topology-optimization
+```
+
+**NOTE**: The package is called `topology-optimization`, but you still use `import topy` in Python. The `topy` package on
+PyPI is a different project.
+
+To get the latest version from GitHub, including the examples, do this instead:
 
 ```bash
 $ git clone https://github.com/williamhunter/topy.git
@@ -134,9 +143,9 @@ convert -delay 35 *.png anim.gif
 ```
 
 <div align="left">
-	<img src="./imgsrc/beam_2d_reci_gsf.gif" width=40%>
-	<img src="./imgsrc/inverter_2d_eta03.gif" width=30%>
-	<img src="./imgsrc/t-piece_2d_Q4_eta04_gsf.gif" width=20%>
+	<img src="https://raw.githubusercontent.com/williamhunter/topy/master/imgsrc/beam_2d_reci_gsf.gif" width=40%>
+	<img src="https://raw.githubusercontent.com/williamhunter/topy/master/imgsrc/inverter_2d_eta03.gif" width=30%>
+	<img src="https://raw.githubusercontent.com/williamhunter/topy/master/imgsrc/t-piece_2d_Q4_eta04_gsf.gif" width=20%>
 </div>
 
 ## Tutorials
