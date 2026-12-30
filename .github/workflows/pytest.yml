@@ -11,39 +11,35 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: [2.7]
+        python-version: ["3.9", "3.13"]
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
 
-      - name: Install dependencies
-        uses: goanpeca/setup-miniconda@v1.0.2
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
-          auto-update-conda: true
-          activate-environment: topy
-          environment-file: conda.yml
           python-version: ${{ matrix.python-version }}
-          auto-activate-base: false
 
       - name: Install ToPy
-        shell: bash -l {0}
         run: |
-          pip install .
+          python -m pip install --upgrade pip
+          pip install . pytest pytest-benchmark
 
       - name: Run pytest with benchmark
-        shell: bash -l {0}
         run: |
-          pytest --benchmark-json benchmark.json
+          # The 3D and fine 2D examples take too long, so they are not run here:
+          pytest -k "reference or (2d and not fine)" --benchmark-json benchmark.json
 
       - name: Download previous benchmark data
-        uses: actions/cache@v1
+        uses: actions/cache@v6
         with:
           path: ./cache
-          key: ${{ runner.os }}-benchmark
+          key: ${{ runner.os }}-py${{ matrix.python-version }}-benchmark
 
       - name: Store benchmark result
-        uses: rhysd/github-action-benchmark@v1
+        uses: benchmark-action/github-action-benchmark@v1
         with:
           name: Python Benchmark with pytest-benchmark
           tool: "pytest"

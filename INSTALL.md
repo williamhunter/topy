@@ -1,89 +1,54 @@
-# Dependencies
-It shouldn't take you more than a few minutes to download and install everything.
+# Requirements
+ToPy requires Python 3.9 or newer, on Windows, Linux or Mac. Download Python from
+the official Python site.
 
-## All platforms
-Install Python 2.7.13 (32 or 64 bit) - make sure your 'bitness' is correct
-when downloading the other packages listed further below.
-Download Python from the official Python site.
-If you're using Linux or Mac, you most
-probably have Python installed already.
-
-If you want to know on what platform
-you are, start Python and type:
-```python
-import platform
-platform.architecture()
-```
-
-ToPy requires Python 2.7 because of its dependence on
-Pysparse, which is only available in binary format for Python 2.7 on
-Windows systems and is too much trouble/bother to compile from scratch
-if you want to get up and running quickly. I've started to look into replacing
-Pysparse with something else that's as quick -- it will take me a while because
-I have a 'real' job.
-
-The same is of course not true for Linux/Mac systems, so you may very well be
-able to get ToPy to work with Python 3.x -- I've not tried.
-
-**Consider to use a virtual Python 2.7 environment, using `pyenv` or `conda`
-or one of the other tools available to set up virtual environments for Python.**
-
-## Windows
-1. Make sure Python is in your 'Path' Environment Variables. *How?*
-If you type 'python' in
-a command prompt (cmd window) and you don't get an error, you're OK.  
-	1. If you don't know how to add Python to 'Path', please search the web
-on how to do it. Tip: Start a new cmd window after you've made changes to the
-'Path' Environment Variable.
-	2. Check if Python works by typing it into a cmd shell.
-	3. Check if `pip` works, also by typing it into a cmd shell. If it
-doesn't work, add Python27\Scripts to the Environment Variables,
-open a new cmd shell and check if it works.
-	4. Note:- When using `pip`, run `cmd` as Administrator.
-	5. Installing with `pip` is easy:
-	`pip install <package>`
-2. Download NumPy+MKL for Python 2.7 from Christoph Gohlke's website:
-http://www.lfd.uci.edu/~gohlke/pythonlibs/#numpy
-and install with `pip`
-3. Download Pysparse, also from
-http://www.lfd.uci.edu/~gohlke/pythonlibs/#pysparse
-and install with `pip`. **Please make sure** that NumPy is installed first.
-4. Install matplotlib via `pip`
-5. Install SymPy via `pip`
-6. Install PyVTK via `pip`
-
-## Linux
-Install equivalent packages as for Windows above via `pip` or by other means
-(e.g., apt-get, yum, rpm,...). So, install he following:
-1. NumPy+MKL
-2. Pysparse
+ToPy depends on the following packages, which are installed automatically when
+you install ToPy:
+1. NumPy
+2. SciPy (1.12 or newer)
 3. matplotlib
 4. SymPy
 5. PyVTK
 
-## Mac
-Install equivalent packages as for Linux above via `pip` or by other means.
-
-Installing matplotlib and SymPy via other 'official' channels should
-also work fine (in that ToPy should still work).
-
-If everything installed correctly, you're ready to install ToPy.
+ToPy used to depend on Pysparse, which only works with Python 2. It now uses SciPy
+instead. If you still need Python 2, use the
+[0.4.1 release](https://github.com/williamhunter/topy/releases/tag/0.4.1).
 
 # Installing ToPy
-Download the stable topy release or clone.
+Clone the repository, or download and unzip it, then `cd` into the 'topy'
+directory (where 'setup.py' is located):
 
-CD into the 'topy' directory (where 'setup.py' is located) and
-in a terminal ('cmd' on Windows), type:
+	git clone https://github.com/williamhunter/topy.git
+	cd topy
 
-	python setup.py install
+Create a virtual environment, which keeps ToPy's dependencies separate from your
+other Python packages:
 
-or if you want to install locally, type:
+	python -m venv env
 
-	python setup.py install --user
+Activate it on Windows (PowerShell):
 
-You may require Administrator rights on Windows, depending on your setup.
+	env\Scripts\Activate.ps1
+
+or on Linux/Mac:
+
+	source env/bin/activate
+
+Then install ToPy:
+
+	pip install .
 
 If there aren't any errors, then ToPy is installed. Congratulations!
+
+# Running the tests
+This is optional. In the 'topy' directory, type:
+
+	pip install pytest pytest-benchmark
+	pytest tests/test_reference.py
+
+This checks ToPy's results against those of the original Python 2.7 version.
+Typing only `pytest` also solves every problem in the 'examples' folder, which
+can take many hours.
 
 # Getting started
 See https://github.com/williamhunter/topy/wiki/Tutorials
@@ -119,4 +84,4 @@ solving a problem by simply running 'optimise.py' in the 'scripts' folder.
 
 William Hunter
 Created: 2017-08-21
-Last update: 2020-04-26
+Last update: 2026-12-30

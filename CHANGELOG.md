@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `pytest` module that tests all examples in the `examples/` directory.
 - Add GitHub action to trigger `pytest` on pull request and push to `master`.
 - Add GitHub action to upload package to PyPI on release.
-- Add `conda.yml` to quickly install `ToPy` dependencies.
 - Add `tests/test_reference.py`, which checks results against those of the
 original Python 2.7 and Pysparse version.
 ### Changed
