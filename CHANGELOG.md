@@ -14,6 +14,10 @@ last one was used.
 - Stop with an error if only some of `P_MAX`, `P_HOLD`, `P_INCR` and `P_CON` are
 specified, since they only work together. This is also the case for `Q_MAX`,
 `Q_HOLD`, `Q_INCR` and `Q_CON`.
+### Fixed
+- The penalty factors now reach `P_MAX` and `Q_MAX`. They stopped one increment
+short, for example at 2.8 instead of 3. Results of problems that use these
+keywords will differ from those of earlier versions.
 
 ## [v0.5.1] - 2026-12-31
 ### Changed
