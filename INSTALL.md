@@ -7,8 +7,9 @@ you install ToPy:
 1. NumPy
 2. SciPy (1.12 or newer)
 3. matplotlib
-4. SymPy
-5. PyVTK
+4. ContourPy
+5. SymPy
+6. PyVTK
 
 ToPy used to depend on Pysparse, which only works with Python 2. It now uses SciPy
 instead. If you still need Python 2, use the
@@ -44,11 +45,11 @@ If there aren't any errors, then ToPy is installed. Congratulations!
 This is optional. In the 'topy' directory, type:
 
 	pip install pytest pytest-benchmark
-	pytest tests/test_reference.py
+	pytest
 
-This checks ToPy's results against those of the original Python 2.7 version.
-Typing only `pytest` also solves every problem in the 'examples' folder, which
-can take many hours.
+This takes a few minutes. It checks ToPy's results against those of the original
+Python 2.7 version and solves some of the problems in the 'examples' folder. Use
+`pytest -m slow` to solve the others, which can take many hours.
 
 # Getting started
 See https://github.com/williamhunter/topy/wiki/Tutorials
@@ -84,4 +85,4 @@ solving a problem by simply running 'optimise.py' in the 'scripts' folder.
 
 William Hunter
 Created: 2017-08-21
-Last update: 2026-12-30
+Last update: 2026-12-31
