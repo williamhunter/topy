@@ -8,7 +8,6 @@ ETA        : 0.5
 DOF_PN     : 2
 VOL_FRAC   : 0.5
 FILT_RAD   : 15
-P_FAC      : 3
 ELEM_K     : Q4
 NUM_ELEM_X : 600
 NUM_ELEM_Y : 200

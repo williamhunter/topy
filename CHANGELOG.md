@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add `create_2d_dxf`, which saves the outline of a 2D result as a DXF file for
 use in CAD. The final result of a 2D problem is now also saved as a DXF file.
+### Changed
+- Stop with an error if a keyword is used more than once in a TPD file. Only the
+last one was used.
+- Stop with an error if only some of `P_MAX`, `P_HOLD`, `P_INCR` and `P_CON` are
+specified, since they only work together. This is also the case for `Q_MAX`,
+`Q_HOLD`, `Q_INCR` and `Q_CON`.
 
 ## [v0.5.1] - 2026-12-31
 ### Changed
