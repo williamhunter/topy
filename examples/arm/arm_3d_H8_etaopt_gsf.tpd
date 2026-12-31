@@ -1,7 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
-
 PROB_TYPE  : comp
 PROB_NAME  : arm_3d_H8_etaopt_gsf
 ETA        : 0.4  # 'optimal' choice for eta

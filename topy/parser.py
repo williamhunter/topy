@@ -1,9 +1,6 @@
 ﻿"""
 # =============================================================================
 # Parse a ToPy problem definition (TPD) file to a Python dictionary.
-#
-# Author: William Hunter
-# Copyright (C) 2008, 2015, William Hunter.
 # =============================================================================
 """
 

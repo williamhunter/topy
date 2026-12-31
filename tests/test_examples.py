@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 """Test and benchmark examples."""
-# Author: William Hunter, Mohamed Laradji
 # This script handles both number of iterations and change stop criteria runs
 
 # Import required modules:

@@ -1,9 +1,6 @@
 ﻿"""
 # ==============================================================================
 # Material constants and finite element dimensions.
-#
-# Author: William Hunter
-# Copyright (C) 2008, 2015, William Hunter.
 # ==============================================================================
 """
 from __future__ import division

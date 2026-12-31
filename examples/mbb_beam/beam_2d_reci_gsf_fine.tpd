@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # The 600x200 2d mbb beam.
 
 PROB_TYPE  : comp

@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # The 'classic' 60x20 2d mbb beam, as per Ole Sigmund's 99 line code, but with
 # grey-scale filtering.
 
