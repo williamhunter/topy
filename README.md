@@ -136,6 +136,14 @@ topy.optimise(t)
 ### Visualization (seeing the result)
 Module `topy.visualization` allows one to save the output as a `.png` image for 2D problems or as a `.vtk` file for 3D.
 The VTK files can be viewed with Mayavi or ParaView.
+
+For 2D problems, the outline of the final result is also saved as a `.dxf` file, which you can open in a CAD package.
+Each element is 1 unit in size. Use `create_2d_dxf` if you want another size, for example 5 units:
+
+```Python
+topy.create_2d_dxf(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
+```
+
 You can animate the PNG images with
 the [convert](https://www.imagemagick.org/script/convert.php) tool.
 

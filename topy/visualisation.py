@@ -10,7 +10,8 @@ import os
 import sys
 from datetime import datetime
 
-from numpy import arange, asarray, hstack
+from contourpy import contour_generator
+from numpy import arange, asarray, hstack, pad, roll
 from pyvtk import CellData, LookupTable, Scalars, UnstructuredGrid, VtkData
 
 # Instruct matplotlib to use the 'Agg' if no display was detected, as matplotlib uses a GUI by default.
@@ -20,7 +21,7 @@ if not os.environ.get("DISPLAY"):
     matplotlib.use('Agg')
 from pylab import axis, close, cm, figure, imshow, savefig, title
 
-__all__ = ['create_2d_imag', 'create_3d_geom', 'node_nums_2d', 'node_nums_3d',
+__all__ = ['create_2d_imag', 'create_2d_dxf', 'create_3d_geom', 'node_nums_2d', 'node_nums_3d',
 'create_2d_msh','create_3d_msh']
 
 def create_2d_imag(x, **kwargs):
@@ -77,6 +78,48 @@ def create_2d_imag(x, **kwargs):
     # Save the domain as image:
     savefig(fname, bbox_inches='tight')
     close() # close the figure
+
+def create_2d_dxf(x, **kwargs):
+    """
+    Create a DXF file with the outline of a 2D NumPy array, for use in CAD.
+
+    Takes a 2D array as argument and saves the outline of the solid region, and
+    of the holes in it, as closed polylines. The outline is smooth, i.e., it
+    does not follow the edges of the elements, thus small details (about one
+    element in size) may disappear. The upper left corner of the domain is at
+    (0, 0), as for 'create_2d_msh', and each element is a 1x1 square, unless the
+    'scale' keyword argument is used. DXF files of this version (R12) have no
+    units. A 'dd-mm-yyyy-HHhMM' timestamp is automatically added to the filename
+    unless the function is called with the time='none' keyword argument.
+
+    INPUTS:
+        x -- M-by-N array (rows x columns)
+
+    OUTPUTS:
+        <filename>.dxf
+
+    OPTIONAL INPUTS (keyword arguments):
+        prefix -- A user given prefix for the file name; default is 'topy_2d'.
+        iternum -- A number that will be appended after the filename; default
+                   is 'nin'.
+        time -- If 'none', then NO timestamp will be added.
+        dir -- The directory in which to save the file.
+        scale -- The size of an element; default is 1.
+
+    EXAMPLES:
+        >>> create_2d_dxf(x, iternum=12, prefix='mbb_beam')
+        >>> create_2d_dxf(x, prefix='test', time='none', scale=5)
+
+    """
+    # Set the filename component defaults:
+    keys = ['dflt_prefix', 'dflt_iternum', 'dflt_timestamp', 'dflt_filetype']
+    values = ['topy_2d', 'nin', '_' + _timestamp(), 'dxf']
+    fname_dict = dict(list(zip(keys, values)))
+    # Change the default filename based on keyword arguments, if necessary:
+    fname = _change_fname(fname_dict, kwargs)
+    # Save the outline:
+    scale = kwargs.get('scale', 1)
+    _write_dxf([loop * scale for loop in _outline_2d(x)], fname)
 
 def create_3d_geom(x, **kwargs):
     """
@@ -376,6 +419,51 @@ def _write_legacy_vtu(x, fname):
     'default'))
     vtk = VtkData(topology, file_header, scalars)
     vtk.tofile(fname, 'binary')
+
+def _outline_2d(x):
+    """
+    Return a list with the closed outlines, each an array of (x, y) points, of
+    the regions with a density of 0.5 and higher.
+
+    """
+    # The density at each node is the average of the elements around it. Repeat
+    # the elements at the edge, so that the outline includes the domain's edge:
+    x = pad(asarray(x, dtype=float), 1, mode='edge')
+    nodes = (x[:-1, :-1] + x[1:, :-1] + x[:-1, 1:] + x[1:, 1:]) / 4
+    # The densities are never higher than 1, thus 2 for the upper level:
+    regions = contour_generator(z=nodes, fill_type='OuterOffset').filled(0.5, 2)
+    outlines = []
+    for points, offsets in zip(*regions):
+        for start, end in zip(offsets[:-1], offsets[1:]):
+            # Last point is the same as the first, positive Y is up:
+            loop = points[start:end - 1] * (1, -1) + 0.0
+            # Remove points along straight lines:
+            a = loop - roll(loop, 1, axis=0)
+            b = roll(loop, -1, axis=0) - loop
+            loop = loop[abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) > 1e-9]
+            if len(loop) > 2:
+                outlines.append(loop)
+    return outlines
+
+def _write_dxf(loops, fname):
+    """
+    Write closed polylines to a DXF file (R12, which most CAD packages read).
+
+    """
+    # A DXF file consists of pairs of lines, a group code and its value:
+    dxf = [(0, 'SECTION'), (2, 'HEADER'), (9, '$ACADVER'), (1, 'AC1009'),
+           (0, 'ENDSEC'), (0, 'SECTION'), (2, 'ENTITIES')]
+    for loop in loops:
+        # 8 = layer, 66 = vertices follow, 70 = closed polyline
+        dxf += [(0, 'POLYLINE'), (8, '0'), (66, 1), (10, 0.0), (20, 0.0),
+                (30, 0.0), (70, 1)]
+        for x, y in loop:
+            dxf += [(0, 'VERTEX'), (8, '0'), (10, '%.6f' % x),
+                    (20, '%.6f' % y), (30, 0.0)]
+        dxf += [(0, 'SEQEND'), (8, '0')]
+    dxf += [(0, 'ENDSEC'), (0, 'EOF')]
+    with open(fname, 'w') as f:
+        f.writelines('%s\n%s\n' % pair for pair in dxf)
 
 def _timestamp():
     """

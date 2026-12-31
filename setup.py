@@ -20,7 +20,7 @@ setuptools.setup(
     long_description=long_description,
     long_description_content_type="text/markdown",
     packages=["topy", "topy.data"],
-    install_requires=['matplotlib', 'sympy', 'numpy', 'pyvtk', 'scipy>=1.12'],
+    install_requires=['matplotlib', 'contourpy', 'sympy', 'numpy', 'pyvtk', 'scipy>=1.12'],
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",

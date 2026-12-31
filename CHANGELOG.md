@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Add `create_2d_dxf`, which saves the outline of a 2D result as a DXF file for
+use in CAD. The final result of a 2D problem is now also saved as a DXF file.
+
 ## [v0.5.1] - 2026-12-31
 ### Changed
 - Move `template.tpd` to the `docs/` directory, since it is not meant to be run.
