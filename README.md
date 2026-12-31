@@ -13,8 +13,8 @@ Please refer to the [ToPy Wiki](https://github.com/williamhunter/topy/wiki) for 
 An [example TPD file and solution/result](https://github.com/williamhunter/ToPy/wiki/Examples-of-ToPy-results)
 
 ## Installation
-ToPy requires Python 3.9 or newer. Its dependencies (NumPy, SciPy, matplotlib, SymPy and PyVTK) are installed
-automatically:
+ToPy requires Python 3.9 or newer. Its dependencies (NumPy, SciPy, matplotlib, ContourPy, SymPy and
+PyVTK) are installed automatically:
 
 ```bash
 $ pip install topology-optimization
@@ -134,8 +134,25 @@ topy.optimise(t)
 ```
 
 ### Visualization (seeing the result)
-Module `topy.visualization` allows one to save the output as a `.png` image for 2D problems or as a `.vtk` file for 3D.
-The VTK files can be viewed with Mayavi or ParaView.
+ToPy saves the result of each iteration in the `iterations` folder, as a `.png` image for 2D problems or as a `.vtk`
+file for 3D. The VTK files can be viewed with Mayavi or ParaView. The functions that create the files are in the module
+`topy.visualisation`.
+
+For 2D problems, the outline of the final result is also saved as a `.dxf` file, which you can open in a CAD package.
+Each element is 1 unit in size. Use `create_2d_dxf` if you want another size, for example 5 units:
+
+```Python
+topy.create_2d_dxf(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
+```
+
+The mesh of the final result, 2D and 3D, is also saved as a `.msh` file, which you can open in [Gmsh](https://gmsh.info).
+It has all the elements with their densities, in two physical groups: `solid` (a density of 0.5 and higher) and `void`.
+Use `create_msh` if you want another element size:
+
+```Python
+topy.create_msh(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
+```
+
 You can animate the PNG images with
 the [convert](https://www.imagemagick.org/script/convert.php) tool.
 

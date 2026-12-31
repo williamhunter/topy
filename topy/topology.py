@@ -2,9 +2,6 @@
 # =============================================================================
 # A class to optimise the topology of a design domain for defined boundary
 # conditions. Data is read from an input file, see 'examples' directory.
-#
-# Author: William Hunter
-# Copyright (C) 2008, 2015, William Hunter.
 # =============================================================================
 """
 import os
@@ -431,14 +428,14 @@ class Topology:
         # If continuation parameters are not specified in the input file, 'p'
         # will stay constant:
         if self.pcount >= self._phold:
-            if (self.p + self._pincr) < self._pmax:
+            if self.p < self._pmax:
                 if (self.pcount - self._phold) % self._pcon == 0:
-                    self.p += self._pincr
+                    self.p = min(self.p + self._pincr, self._pmax)
 
         if self.qcount >= self._qhold:
-            if (self.q + self._qincr) < self._qmax:
+            if self.q < self._qmax:
                 if (self.qcount - self._qhold) % self._qcon == 0:
-                    self.q += self._qincr
+                    self.q = min(self.q + self._qincr, self._qmax)
 
         self.pcount += 1
         self.qcount += 1

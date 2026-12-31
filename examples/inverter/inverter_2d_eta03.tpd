@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # 'Classic' 40x20 2d domain, as per Ole Sigmund's 104 line code.
 # Matlab command: topm(40, 20, 0.3, 3.0, 1.2)
 

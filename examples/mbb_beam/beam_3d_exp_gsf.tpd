@@ -1,7 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
-
 # 3d mbb beam with GSF.
 
 PROB_TYPE:   comp

@@ -1,7 +1,6 @@
 ﻿"""
 # ==============================================================================
 # ToPy -- Topology optimization with Python.
-# Copyright (C) 2012, 2015, 2016, 2017 William Hunter.
 # ==============================================================================
 """
 
@@ -10,7 +9,7 @@ from .visualisation import *
 from .elements import *
 from .optimisation import *
 
-__version__ = "0.5.1"
+__version__ = "0.6.0"
 __author__  = "William Hunter <whunter.za at gmail dot com>"
 
 __all__ = (

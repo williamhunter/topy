@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # 3d cube domain, heat sink on middle of one face,
 # nodes have thermal load.
 

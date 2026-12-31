@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.6.0] - 2026-12-31
+### Added
+- Add `create_2d_dxf`, which saves the outline of a 2D result as a DXF file for
+use in CAD. The final result of a 2D problem is now also saved as a DXF file.
+- Add `create_msh`, which saves the whole mesh of a 2D or 3D result, with the
+densities, as a Gmsh MSH file. The final result is now also saved as an MSH file
+(#56).
+### Changed
+- Stop with an error if a keyword is used more than once in a TPD file. Only the
+last one was used.
+- Stop with an error if only some of `P_MAX`, `P_HOLD`, `P_INCR` and `P_CON` are
+specified, since they only work together. This is also the case for `Q_MAX`,
+`Q_HOLD`, `Q_INCR` and `Q_CON`.
+### Fixed
+- The penalty factors now reach `P_MAX` and `Q_MAX`. They stopped one increment
+short, for example at 2.8 instead of 3. Results of problems that use these
+keywords will differ from those of earlier versions.
+
 ## [v0.5.1] - 2026-12-31
 ### Changed
 - Move `template.tpd` to the `docs/` directory, since it is not meant to be run.

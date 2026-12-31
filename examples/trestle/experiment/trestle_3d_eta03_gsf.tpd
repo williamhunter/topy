@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # 3d cube domain, held at 4 corners all on the same face of cube, pressure load
 # applied to outer face of centre element on opposite side. All corners are
 # held rigidly in place, which means (intuitively) that braces are not needed

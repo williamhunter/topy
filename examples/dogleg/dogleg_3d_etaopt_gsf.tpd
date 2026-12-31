@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # Based on example in Sigmund and Bendsoe, p26, but now with GSF.
 
 PROB_TYPE  : comp

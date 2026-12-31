@@ -7,9 +7,6 @@
 #     python ELEM_K.py
 #
 # gives a file named ELEM.K in the same directory.
-#
-# Author: William Hunter
-# Copyright (C) 2008, 2015, William Hunter.
 # =============================================================================
 """
 from __future__ import division

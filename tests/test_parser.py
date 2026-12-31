@@ -35,10 +35,13 @@ def test_minimal_file():
     assert d["FIX_DOF"].size == 22
 
 
-def load(tmp_path, line):
-    """Load minimal.tpd with an extra line."""
+def load(tmp_path, *lines):
+    """Load minimal.tpd with extra lines, which replace those with the same keyword."""
+    keywords = [line.split(":")[0].strip() for line in lines]
+    original = [line for line in MINIMAL.read_text().splitlines()
+                if line.split(":")[0].strip() not in keywords]
     fname = tmp_path / "test.tpd"
-    fname.write_text(MINIMAL.read_text() + "\n" + line + "\n")
+    fname.write_text("\n".join(original + list(lines)) + "\n")
     return tpd_file2dict(str(fname))
 
 
@@ -82,6 +85,23 @@ def test_wrong_element(tmp_path, name):
     # The value must be a name in the list, it must never be run as code:
     with pytest.raises(ValueError, match="is not a ToPy element"):
         load(tmp_path, "ELEM_K: " + name)
+
+
+@pytest.mark.parametrize("line", ["P_FAC: 1", "P_FAC : 3  # the same value"])
+def test_duplicate_keyword(tmp_path, line):
+    with pytest.raises(ValueError, match="'P_FAC' is specified more than once"):
+        load(tmp_path, "P_FAC: 3", line)
+
+
+@pytest.mark.parametrize("factor", ["P", "Q"])
+@pytest.mark.parametrize("missing", ["MAX", "HOLD", "INCR", "CON"])
+def test_incomplete_continuation(tmp_path, factor, missing):
+    values = {"MAX": 5, "HOLD": 2, "INCR": 0.5, "CON": 1}
+    lines = ["%s_%s: %s" % (factor, key, value) for key, value in values.items()]
+    assert load(tmp_path, *lines)[factor + "_MAX"] == 5
+    lines = [line for line in lines if missing not in line]
+    with pytest.raises(ValueError, match="but %s_%s is missing" % (factor, missing)):
+        load(tmp_path, *lines)
 
 
 def test_all_keywords():

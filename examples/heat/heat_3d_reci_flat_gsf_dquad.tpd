@@ -1,7 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
-
 # 3D analogy of 'Classic' 40x40 2d plate, here a flat solid.
 
 PROB_TYPE  : heat
@@ -10,7 +8,6 @@ ETA        : 0.4
 DOF_PN     : 1
 VOL_FRAC   : 0.3
 FILT_RAD   : 1.2
-P_FAC      : 3
 ELEM_K     : H8T
 NUM_ELEM_X : 40
 NUM_ELEM_Y : 40

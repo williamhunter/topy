@@ -1,8 +1,6 @@
 [ToPy Problem Definition File v2007]
 
 # =============================================================================
-# Author: William Hunter
-#
 # Template file explaining the ToPy Problem Definition file format.
 #
 # The file *must* start with the identifier
@@ -21,6 +19,8 @@
 # In this template file, all available keywords (parameters) are shown. See
 # 'templates/minimal.tpd' for a file with a minimum mandatory amount of
 # entries, which you can also run.
+#
+# Use each keyword only once. ToPy stops with an error if a keyword is repeated.
 #
 # Separate multiple values with semicolons (;). ToPy stops with an error if it
 # finds commas, or numbers with only a space between them. Otherwise there is no
@@ -64,7 +64,8 @@ Q_INCR: 0.08 #  Analogous to P_INCR.
 Q_CON : 20   #  Analogous to P_CON.
 
 ETA   : 0.5   #  0.001, use 0.5 for reciprocal approximation.
-ETA   : exp   #  Use exponential approximation, eta is 'auto-tuned'
+# Or use this for the exponential approximation, eta is 'auto-tuned':
+# ETA : exp
 APPROX: dquad #  Use diagonal quadratic approximation, ETA must be specified.
 
 # ============================
@@ -83,7 +84,8 @@ APPROX: dquad #  Use diagonal quadratic approximation, ETA must be specified.
 #                  /
 #                 Z
 #
-ELEM_K: Q4 #  Other 2D: Q5B, Q4a5B, Q4T.   3D: H8, H18B, H8T.
+ELEM_K: H8 #  Other 3D: H18B, H8T.   2D: Q4, Q5B, Q4a5B, Q4T.
+DOF_PN: 3  #  Degrees of freedom per node, 3 for 3D, 2 for 2D and 1 for heat.
 
 # ===========================================
 # === Discretisation of the design domain ===
@@ -160,9 +162,9 @@ LOAD_VALU_X_OUT: -1  #  Value of output at specified OUT node.
 # dimensions, since heat problems are one-dimensional i.t.o. degrees of freedom
 # (temperature is a scalar value).
 # However, you still have to specify the following for 2D problems:
-NUM_ELEM_Z : 0
+# NUM_ELEM_Z : 0
 # And don't forget this, for example:
-DOF_PN     : 1
-ELEM_K     : Q4T
+# DOF_PN     : 1
+# ELEM_K     : Q4T
 
 # That's it, easy peasy :-)

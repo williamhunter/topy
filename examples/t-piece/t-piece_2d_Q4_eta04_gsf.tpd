@@ -1,6 +1,5 @@
 [ToPy Problem Definition File v2007]
 
-# Author: William Hunter
 # Bending dominated problem.
 
 PROB_TYPE  : comp

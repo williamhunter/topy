@@ -73,6 +73,18 @@ def optimise(topology, save=True, dir='./iterations'):
             _optimise(topology)
     te = time()
 
+    # Save the final design domain as a mesh, and its outline for CAD if 2D:
+    if save:
+        params = {
+            'prefix': topology.probname,
+            'iternum': topology.itercount,
+            'time': 'none',
+            'dir': dir
+        }
+        create_msh(topology.desvars, **params)
+        if not topology.nelz:
+            create_2d_dxf(topology.desvars, **params)
+
     # Print solid-void ratio info:
     logger.info('\nSolid plus void to total elements fraction = %3.5f' %\
         (topology.svtfrac))

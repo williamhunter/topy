@@ -1,9 +1,6 @@
 ﻿"""
 # =============================================================================
 # Parse a ToPy problem definition (TPD) file to a Python dictionary.
-#
-# Author: William Hunter
-# Copyright (C) 2008, 2015, William Hunter.
 # =============================================================================
 """
 
@@ -121,11 +118,20 @@ def _parsev2007file(s):
     snew = [line.replace(' ', '') for line in snew]
     snew = list(filter(len, snew))
 
-    d = dict([line.split(':') for line in snew]) 
-    return _parse_dict(d)
+    lines = [line.split(':') for line in snew]
+    _checkduplicates([line[0] for line in lines])
+    return _parse_dict(dict(lines))
 
 
- 
+def _checkduplicates(keywords):
+    """
+    Raise an error if a keyword is used more than once, since it is not clear
+    which of the values must be used.
+
+    """
+    for keyword in keywords:
+        if keywords.count(keyword) > 1:
+            raise ValueError("'%s' is specified more than once." % keyword)
 
 def _checkkeywords(d):
     """
@@ -140,8 +146,22 @@ def _checkkeywords(d):
                 msg += " Did you mean '%s'?" % match[0]
             raise ValueError(msg)
 
+def _checkcontinuation(d):
+    """
+    Raise an error if only some of the keywords that increase a penalty factor
+    are specified, they only work together.
+
+    """
+    for factor in 'PQ':
+        group = [factor + end for end in ('_MAX', '_HOLD', '_INCR', '_CON')]
+        missing = [keyword for keyword in group if keyword not in d]
+        if 0 < len(missing) < len(group):
+            raise ValueError("%s, %s, %s and %s must be used together, but %s "
+                             "is missing." % (*group, ' and '.join(missing)))
+
 def _parse_dict(d):
     _checkkeywords(d)
+    _checkcontinuation(d)
        # Read/convert minimum required input and convert, else exit:
     d = d.copy()
     try:

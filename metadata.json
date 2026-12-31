@@ -1,6 +1,6 @@
 {
     "name": "topology-optimization",
-    "version": "0.5.1",
+    "version": "0.6.0",
     "author": "William Hunter",
     "author_email": "williamhunter@users.noreply.github.com",
     "description": "Topology optimization with Python",
