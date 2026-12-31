@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.1] - 2026-12-31
+### Changed
+- Move `template.tpd` to the `docs/` directory, since it is not meant to be run.
+### Removed
+- Remove `topy/data/recreate_all.py`, it did not work. ToPy creates missing
+element stiffness matrices when it is imported.
+### Fixed
+- Stop with an error if a value in a TPD file cannot be read, for example if
+commas are used instead of semicolons. Such values were ignored (#16).
+- Stop with an error if a keyword is unknown, for example because it is
+misspelt. Such keywords were ignored. This is also the case for a config
+dictionary, which can thus not contain any other entries.
+- Stop with an error if there is only a space between two numbers in a TPD
+file. '31 65' was read as '3165'.
+- `minimal.tpd` could not be loaded and `template.tpd` had some mistakes.
+### Security
+- The value of `ELEM_K` was run as Python code, so a TPD file from someone else
+could run anything on your computer. It must now be the name of an element.
+
 ## [v0.5.0] - 2026-12-30
 ### Added
 - Add `pytest` module that tests all examples in the `examples/` directory.

@@ -30,7 +30,7 @@ jobs:
       - name: Run pytest with benchmark
         run: |
           # The 3D and fine 2D examples take too long, so they are not run here:
-          pytest -k "reference or (2d and not fine)" --benchmark-json benchmark.json
+          pytest -k "reference or parser or (2d and not fine)" --benchmark-json benchmark.json
 
       - name: Download previous benchmark data
         uses: actions/cache@v6

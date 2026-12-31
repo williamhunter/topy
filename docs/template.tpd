@@ -5,10 +5,10 @@
 #
 # Template file explaining the ToPy Problem Definition file format.
 #
-# The file *must* start with the identifier '[ToPy Input File v2007]' and then
-# a blank line.
+# The file *must* start with the identifier
+# '[ToPy Problem Definition File v2007]', as above.
 #
-# Comments may be placed after the the hash (#) character like these lines and
+# Comments may be placed after the hash (#) character like these lines and
 # inline comments are also supported.
 #
 # Order of keywords (parameters) may be random, but keywords need to be first
@@ -19,14 +19,15 @@
 # KEYWORD4: etc.
 #
 # In this template file, all available keywords (parameters) are shown. See
-# 'minimal.tpd' in this directory for a file with a minimum mandatory
-# amount of entries.
+# 'templates/minimal.tpd' for a file with a minimum mandatory amount of
+# entries, which you can also run.
 #
-# There is no restriction on the use of whitespace, but <TAB>s
-# will create problems, thus, make sure your editor replaces <TAB>s with
-# <SPACE>s (the ToPy parser will warn you if it finds <TAB>s anyway).
+# Separate multiple values with semicolons (;). ToPy stops with an error if it
+# finds commas, or numbers with only a space between them. Otherwise there is no
+# restriction on the use of whitespace. Use a point for decimals, i.e., 0.5.
 #
-# NOTE: This template does not actually define a valid problem!
+# NOTE: This file is only for reference, it does not define a valid problem and
+# is not meant to be run!
 # ==============================================================================
 
 # ====================
@@ -34,7 +35,7 @@
 # ====================
 # Is one of 'comp' = minimum compliance problem,
 #           'heat' = heat conduction problem or
-#           'mech' = mechanism design (syntehesis) problem.
+#           'mech' = mechanism design (synthesis) problem.
 # The keyword-value case doesn't matter, i.e., comp = CoMp = COMP.
 PROB_TYPE: comp #  Solve a minimum compliance problem.
 # Problem name:
@@ -46,18 +47,21 @@ PROB_NAME: really_cool_problem  # Output files will have this name.
 VOL_FRAC: 0.5  #  The volume fraction to be used.
 FILT_RAD: 1.5  #  Filter radius.
 
-# Use one of the following:
+# Use one of the following (NUM_ITER is used if both are specified):
 NUM_ITER: 100  #  Number of iterations to run.
-CHG_STOP: 0.01 #  Change stop value, checks the change in obj. function value.
+CHG_STOP: 0.01 #  Stop when no element's density changes more than this.
 
 P_FAC : 3    #  Start value of penalty factor (p).
 P_MAX : 3.5  #  Max value of P_FAC.
+P_HOLD: 25   #  Number of iterations to keep P_FAC constant from the start.
 P_INCR: 0.02 #  Increment value of P_FAC.
 P_CON : 25   #  Number of iterations to keep P_FAC constant after increment.
+# P_MAX, P_HOLD, P_INCR and P_CON must be used together, also for Q.
 Q_FAC : 1    #  Start value of extra penalty factor (q) for GSF.
-Q_MAX : 5    #  Analoguous to P_MAX.
-Q_INCR: 0.08 #  Analoguous to P_INCR.
-Q_CON : 20   #  Analoguous to P_CON.
+Q_MAX : 5    #  Analogous to P_MAX.
+Q_HOLD: 25   #  Analogous to P_HOLD.
+Q_INCR: 0.08 #  Analogous to P_INCR.
+Q_CON : 20   #  Analogous to P_CON.
 
 ETA   : 0.5   #  0.001, use 0.5 for reciprocal approximation.
 ETA   : exp   #  Use exponential approximation, eta is 'auto-tuned'
@@ -110,7 +114,7 @@ NUM_ELEM_Z: 10
 # === Translational constraints ===
 # =================================
 # Node number(s) and/or 'start|stop|step' notation may be used for multiple
-# nodes, ";" may be used to separate ranges. NOTE: Do not end a line with a ";"
+# nodes. Use ";" to separate numbers or ranges, not commas or spaces.
 # FXTR_NODE_X = FiX TRanslation of NODE in the X direction
 FXTR_NODE_X: 1|21               #  Node 1 to 21, step size 1 is implied.
 FXTR_NODE_Y: 1281               #  Lower right corner for 60x20 problem
@@ -120,7 +124,7 @@ FXTR_NODE_Z: 1; 4|13|3; 18|22|2 #  Nodes 1, 4, 7, 10, 13, 18, 20, 22.
 # === Loads ===
 # =============
 # Node number(s) and/or 'start|stop|step' notation may be used for multiple
-# nodes, ";" may be used to separate ranges. NOTE: Do not end a line with a ";"
+# nodes. Use ";" to separate numbers or ranges, not commas or spaces.
 # A load value (VALU) *must* be specified for the nodes you choose. Use + or -
 # to set the direction of the load.
 # Set the *node number(s)* that's loaded, *not* the degrees of freedom, that's
@@ -129,9 +133,9 @@ FXTR_NODE_Z: 1; 4|13|3; 18|22|2 #  Nodes 1, 4, 7, 10, 13, 18, 20, 22.
 LOAD_NODE_X: 1; 4; 9 #  Load nodes 1, 4 and 9 in X direction.
 LOAD_NODE_Y: 1       #  Upper left corner -- node number = 1 (always), Y direction.
 LOAD_NODE_Z: 20|32|3 #  Load node 20 to 32 in steps of 3, in Z direction.
-LOAD_VALU_X: 0.75    #  Simply omit a line if not necessary for your problem.
+LOAD_VALU_X: 0.75@3  #  Simply omit a line if not necessary for your problem.
 LOAD_VALU_Y: -1      #  Value of the load = 1, direction negative Y.
-LOAD_VALU_Z: 1@10    #  Value of the load = 1 at 10 nodes in Z direction.
+LOAD_VALU_Z: 1@5     #  Value of the load = 1 at 5 nodes in Z direction.
 
 
 # ==================================================
@@ -139,7 +143,7 @@ LOAD_VALU_Z: 1@10    #  Value of the load = 1 at 10 nodes in Z direction.
 # ==================================================
 # List the *element* numbers you want to affect.
 PASV_ELEM: 10|19; 30|39; 50|59; 70|79; 90|99 # No elements will appear here.
-ACTV_ELEM: 1|1181|20; 1181|1200	             # These elements won't be 'deleted'.
+ACTV_ELEM: 1|1181|20; 1181|1200              # These elements won't be 'deleted'.
 
 
 # =============================================

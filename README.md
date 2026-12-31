@@ -73,7 +73,8 @@ FXTR_NODE_Y: 1281
 LOAD_NODE_Y: 1
 LOAD_VALU_Y: -1
 ```
-You can read more about successful problem definition [here](https://github.com/williamhunter/topy/tree/master/templates).
+This is also the file [minimal.tpd](https://github.com/williamhunter/topy/blob/master/templates/minimal.tpd). All the keywords are explained in
+[template.tpd](https://github.com/williamhunter/topy/blob/master/docs/template.tpd). Separate multiple values with semicolons, not commas or spaces.
 
 When the TPD file is defined, then the rest is simple:
 
