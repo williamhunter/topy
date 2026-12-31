@@ -7,13 +7,30 @@
 # =============================================================================
 """
 
+import re
+from difflib import get_close_matches
+
 import numpy as np
 from scipy import sparse
 
 from .utils import get_logger
-from .elements import *
+from . import elements
 
 logger = get_logger(__name__)
+
+# All the keywords, see 'docs/template.tpd' for an explanation of each:
+KEYWORDS = """
+    PROB_TYPE PROB_NAME DOF_PN ELEM_K NUM_ELEM_X NUM_ELEM_Y NUM_ELEM_Z
+    VOL_FRAC FILT_RAD ETA APPROX NUM_ITER CHG_STOP
+    P_FAC P_MAX P_HOLD P_INCR P_CON
+    Q_FAC Q_MAX Q_HOLD Q_INCR Q_CON
+    FXTR_NODE_X FXTR_NODE_Y FXTR_NODE_Z
+    LOAD_NODE_X LOAD_NODE_Y LOAD_NODE_Z
+    LOAD_VALU_X LOAD_VALU_Y LOAD_VALU_Z
+    LOAD_NODE_X_OUT LOAD_NODE_Y_OUT LOAD_NODE_Z_OUT
+    LOAD_VALU_X_OUT LOAD_VALU_Y_OUT LOAD_VALU_Z_OUT
+    PASV_ELEM ACTV_ELEM
+""".split()
 
 
 # ========================
@@ -25,7 +42,7 @@ def tpd_file2dict(fname):
 
     The file type must be a valid ToPy problem definition file, see the
     <examples/scripts> folder for an explanation of how the input must look
-    (refer to 'template.tpd'). This function checks for the file version, and
+    (refer to 'docs/template.tpd'). This function checks for the file version, and
     decides which parser to call.
 
     INPUTS:
@@ -94,6 +111,12 @@ def _parsev2007file(s):
     """
     snew = s.splitlines()[1:]
     snew = [line.split('#')[0] for line in snew] # Get rid of all comments
+    # Whitespace is removed below, thus '31 65' would become '3165':
+    for line in snew:
+        keyword, _, value = line.partition(':')
+        if keyword.strip() != 'PROB_NAME' and re.search(r'[\d.]\s+[\d.]', value):
+            raise ValueError("Space between numbers in '%s', use semicolons to "
+                             "separate values." % line.strip())
     snew = [line.replace('\t', '') for line in snew]
     snew = [line.replace(' ', '') for line in snew]
     snew = list(filter(len, snew))
@@ -104,7 +127,21 @@ def _parsev2007file(s):
 
  
 
+def _checkkeywords(d):
+    """
+    Raise an error if there is an unknown keyword, it is probably misspelt.
+
+    """
+    for keyword in d:
+        if keyword not in KEYWORDS:
+            msg = "'%s' is not a ToPy keyword." % keyword
+            match = get_close_matches(str(keyword).upper(), KEYWORDS, n=1)
+            if match:
+                msg += " Did you mean '%s'?" % match[0]
+            raise ValueError(msg)
+
 def _parse_dict(d):
+    _checkkeywords(d)
        # Read/convert minimum required input and convert, else exit:
     d = d.copy()
     try:
@@ -118,9 +155,14 @@ def _parse_dict(d):
         d['DOF_PN'] = int(d['DOF_PN'])
         d['ETA'] = str(d['ETA']).lower()
         d['ELEM_TYPE'] = d['ELEM_K']
-        d['ELEM_K'] = eval(d['ELEM_TYPE'])
     except:
         raise ValueError('One or more parameters incorrectly specified.')
+
+    # Look up the element stiffness matrix:
+    if d['ELEM_TYPE'] not in elements.__all__:
+        raise ValueError("'%s' is not a ToPy element (ELEM_K), use one of: %s."
+                         % (d['ELEM_TYPE'], ', '.join(elements.__all__)))
+    d['ELEM_K'] = getattr(elements, d['ELEM_TYPE'])
 
     # Check for number of iterations or change stop value:
     try:
@@ -232,21 +274,21 @@ def _tpd2vec(seq, dtype=float):
     """
     finalvec = np.array([], dtype)
     for s in seq.split(';'):
-        if s.count('|'):
-            values = [dtype(v) for v in s.split('|')]
-            values[1] += 1
-            vec = np.arange(*values)
-        elif s.count('@'):
-            value, num = s.split('@')
-            try:
+        if not s.strip():
+            continue  # nothing here, e.g., after a trailing semicolon
+        try:
+            if s.count('|'):
+                values = [dtype(v) for v in s.split('|')]
+                values[1] += 1
+                vec = np.arange(*values)
+            elif s.count('@'):
+                value, num = s.split('@')
                 vec = np.ones(int(num)) * dtype(value)
-            except ValueError:
-                raise ValueError('%s is incorrectly specified' % seq)
-        else:
-            try:
+            else:
                 vec = [dtype(s)]
-            except ValueError:
-                vec = np.array([], dtype)
+        except ValueError:
+            raise ValueError("'%s' in '%s' is incorrectly specified, use "
+                             "semicolons to separate values." % (s, seq))
         finalvec = np.append(finalvec, vec)
     return finalvec
 

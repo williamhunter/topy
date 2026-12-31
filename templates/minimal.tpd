@@ -1,7 +1,8 @@
 [ToPy Problem Definition File v2007]
 
 # Author: William Hunter
-# This file contains a minimum amount of 'parseable' keywords.
+# This file contains a minimum amount of 'parseable' keywords. See
+# 'docs/template.tpd' for all the keywords.
 
 # If you don't have at least these, ToPy will complain and won't run.
 PROB_TYPE  : comp #  minimum compliance problem
@@ -21,7 +22,7 @@ NUM_ITER   : 10 #  94 gives same result as Sigmund's top(60,20,0.5,3.0,1.5)
 #CHG_STOP   : 0.01 #  gives same result as Sigmund's top(60,20,0.5,3.0,1.5)
 
 # These keywords can of course be different, but you obviously need to
-constrain and load the domain in some way...
+# constrain and load the domain in some way...
 FXTR_NODE_X: 1|21 #  nodes 1 to 21, LHS of domain
 FXTR_NODE_Y: 1281 #  (NUM_ELEM_X + 1) * (NUM_ELEM_Y + 1)
 LOAD_NODE_Y: 1

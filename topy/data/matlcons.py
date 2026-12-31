@@ -14,8 +14,9 @@ __all__ = ['_a', '_b', '_c', '_E', '_nu', '_G', '_g', '_k']
 # ======================================
 # === Element and material constants ===
 # ======================================
-# NOTE! Any changes you make here is only reflected in the elements once
-# you've re-created them! There's a 'recreate_all.py' script that you can run.
+# NOTE! Any changes you make here are only reflected in the elements once
+# you've re-created them! Delete the '.K' files in this directory, ToPy will
+# create them again the next time that you import it.
 
 _a, _b, _c = 0.5, 0.5, 0.5  # element dimensions (half-lengths) don't change!
 _E  = 1  # modulus of elasticity
