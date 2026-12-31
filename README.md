@@ -144,6 +144,14 @@ Each element is 1 unit in size. Use `create_2d_dxf` if you want another size, fo
 topy.create_2d_dxf(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
 ```
 
+The mesh of the final result, 2D and 3D, is also saved as a `.msh` file, which you can open in [Gmsh](https://gmsh.info).
+It has all the elements with their densities, in two physical groups: `solid` (a density of 0.5 and higher) and `void`.
+Use `create_msh` if you want another element size:
+
+```Python
+topy.create_msh(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
+```
+
 You can animate the PNG images with
 the [convert](https://www.imagemagick.org/script/convert.php) tool.
 

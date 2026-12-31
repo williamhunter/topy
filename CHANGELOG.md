@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add `create_2d_dxf`, which saves the outline of a 2D result as a DXF file for
 use in CAD. The final result of a 2D problem is now also saved as a DXF file.
+- Add `create_msh`, which saves the whole mesh of a 2D or 3D result, with the
+densities, as a Gmsh MSH file. The final result is now also saved as an MSH file
+(#56).
 ### Changed
 - Stop with an error if a keyword is used more than once in a TPD file. Only the
 last one was used.
