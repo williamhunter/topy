@@ -85,4 +85,4 @@ solving a problem by typing `python -c "import topy"`.
 
 William Hunter
 Created: 2017-08-21
-Last update: 2026-12-31
+Last update: 2027-01-02

@@ -9,7 +9,7 @@ from .visualisation import *
 from .elements import *
 from .optimisation import *
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __author__  = "William Hunter <whunter.za at gmail dot com>"
 
 __all__ = (
