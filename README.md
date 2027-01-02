@@ -76,6 +76,15 @@ LOAD_VALU_Y: -1
 This is also the file [minimal.tpd](https://github.com/williamhunter/topy/blob/master/templates/minimal.tpd). All the keywords are explained in
 [template.tpd](https://github.com/williamhunter/topy/blob/master/docs/template.tpd). Separate multiple values with semicolons, not commas or spaces.
 
+The loads and supports are at nodes, so you need their numbers. Save the starting grid as a `.msh` file and open it in
+[Gmsh](https://gmsh.info), where you can turn on the node and element numbers under _Tools > Options > Mesh_:
+
+```python
+import topy
+
+topy.create_grid_msh('my_grid', 60, 20)  # NUM_ELEM_X and NUM_ELEM_Y, and NUM_ELEM_Z if 3D
+```
+
 When the TPD file is defined, then the rest is simple:
 
 ```python

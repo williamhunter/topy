@@ -12,6 +12,11 @@ also saved as a 3MF file. The surface can be smoothed with the `smooth` keyword.
 - Print the volume fraction that was specified, and that of the elements and of
 the outline (2D) or surface (3D) of the final result. `create_2d_dxf` and
 `create_3d_surface` also return it.
+- Add `create_grid_msh`, which saves the starting grid of a 2D or 3D problem as a
+Gmsh MSH file, to find node and element numbers.
+### Deprecated
+- `create_2d_msh` and `create_3d_msh`, use `create_grid_msh` instead. They still
+work, but will be removed in future. `create_msh` is for results and stays.
 
 ## [v0.6.0] - 2026-12-31
 ### Added

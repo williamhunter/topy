@@ -22,7 +22,7 @@ if not os.environ.get("DISPLAY"):
 from pylab import axis, close, cm, figure, imshow, savefig, title
 
 __all__ = ['create_2d_imag', 'create_2d_dxf', 'create_3d_geom', 'create_3d_surface', 'node_nums_2d', 'node_nums_3d',
-'create_2d_msh','create_3d_msh', 'create_msh']
+'create_grid_msh', 'create_2d_msh', 'create_3d_msh', 'create_msh']
 
 def create_2d_imag(x, **kwargs):
     """
@@ -87,7 +87,7 @@ def create_2d_dxf(x, **kwargs):
     of the holes in it, as closed polylines. The outline is smooth, i.e., it
     does not follow the edges of the elements, thus small details (about one
     element in size) may disappear. The upper left corner of the domain is at
-    (0, 0), as for 'create_2d_msh', and each element is a 1x1 square, unless the
+    (0, 0), as for 'create_grid_msh', and each element is a 1x1 square, unless the
     'scale' keyword argument is used. DXF files of this version (R12) have no
     units. A 'dd-mm-yyyy-HHhMM' timestamp is automatically added to the filename
     unless the function is called with the time='none' keyword argument.
@@ -234,121 +234,53 @@ def create_3d_surface(x, **kwargs):
     a, b, c = (points[corner] for corner in triangles.T)
     return (a * cross(b, c)).sum() / 6 / (nelx * nely * nelz)
 
-def create_2d_msh(nelx, nely, fname):
+def create_grid_msh(fname, nelx, nely, nelz=0):
     """
-    Create a 2d Gmsh MSH ASCII file by specifying the number of elements in the
-    X and Y direction. View the resultant file with Gmsh.
+    Create a Gmsh MSH file of the starting grid, to find the numbers of the
+    nodes and elements that you need to define a problem.
+
+    Use 'create_msh' to save a result, i.e., with the densities. Nodes and
+    elements are numbered as in ToPy, see 'node_nums_2d' and 'node_nums_3d'. Each
+    element is a 1x1 square or 1x1x1 cube. View the file with Gmsh, where you can
+    turn on the numbers under Tools > Options > Mesh.
 
     INPUTS:
-        nelx -- The number of elements in the x direction.
-        nely -- The number of elements in the y direction.
-        fname -- The file name (a string) of the Gmsh MSH output file.
+        fname -- The file name (a string), without the '.msh' extension.
+        nelx -- The number of elements in the X direction.
+        nely -- The number of elements in the Y direction.
+        nelz -- The number of elements in the Z direction; default is 0, for a
+                2D problem.
 
     OUTPUTS:
         <filename>.msh
 
     EXAMPLES:
-        >>> create_2d_msh(4, 7, 'my2dmesh') # creates 'my2dmesh.msh'
+        >>> create_grid_msh('my2dmesh', 4, 7) # creates 'my2dmesh.msh'
+        >>> create_grid_msh('my3dmesh', 4, 5, 6) # creates 'my3dmesh.msh'
 
     """
-    # Gmsh strings for MSH file
-    MSH_header = '$MeshFormat\n2.2 0 8\n$EndMeshFormat\n'
-    MSH_nodes = ['$Nodes\n', '$EndNodes\n']
-    MSH_elements = ['$Elements\n', '$EndElements\n']
+    _write_msh((nelz, nely, nelx) if nelz else (nely, nelx), fname + '.msh')
 
-    # Total number of nodes in mesh
-    nnodes = (nelx + 1) * (nely + 1)
-    # x and y coordinates of elements
-    xcoords = arange(nelx + 1)
-    ycoords = - arange(nely + 1)
-    # Total number of elements
-    nelms = nelx * nely
+def create_2d_msh(nelx, nely, fname):
+    """
+    Old name, use 'create_grid_msh' instead. It will be removed in future.
 
-    # Open, write and close the MSH file
-    with open(fname + '.msh', 'w') as outputfile:
-        # MSH header
-        outputfile.write(MSH_header)
-        # MSH nodes
-        outputfile.write(MSH_nodes[0])
-        outputfile.write(str(nnodes)+'\n')
-        nodenum = 1
-        for x in xcoords:
-            for y in ycoords:
-                outputfile.write(str(nodenum))
-                outputfile.write(' ' + str(x) + ' ' + str(y) + ' 0' + '\n')
-                nodenum = nodenum + 1
-        outputfile.write(MSH_nodes[1])
-        # MSH elements
-        outputfile.write(MSH_elements[0])
-        outputfile.write(str(nelms)+'\n')
-        # elm-number elm-type number-of-tags < tag > ... node-number-list
-        for elem in arange(1, nelms + 1):
-            outputfile.write(str(elem) + ' 3 0 ') # 3 is a 4-node quadrangle
-            nn = node_nums_2d(nelx, nely, elem)
-            outputfile.write(str(nn[0]) + ' ' + str(nn[1]) + ' ' + str(nn[3]) + ' ' + str(nn[2]) + '\n')
-        outputfile.write(MSH_elements[1])
+    """
+    print("'create_2d_msh' will be removed in future, use 'create_grid_msh' instead.")
+    create_grid_msh(fname, nelx, nely)
 
 def create_3d_msh(nelx, nely, nelz, fname):
     """
-    Create a 3d Gmsh MSH ASCII file by specifying the number of elements in the
-    X, Y and Z direction. View the resultant file with Gmsh.
-
-    INPUTS:
-        nelx -- The number of elements in the x direction.
-        nely -- The number of elements in the y direction.
-        nelz -- The number of elements in the z direction.
-        fname -- The file name (a string) of the Gmsh MSH output file.
-
-    OUTPUTS:
-        <filename>.msh
-
-    EXAMPLES:
-        >>> create_3d_msh(4, 5, 6, 'my3dmesh') # creates 'my3dmesh.msh'
+    Old name, use 'create_grid_msh' instead. It will be removed in future.
 
     """
-    # Gmsh strings for MSH file
-    MSH_header = '$MeshFormat\n2.2 0 8\n$EndMeshFormat\n'
-    MSH_nodes = ['$Nodes\n', '$EndNodes\n']
-    MSH_elements = ['$Elements\n', '$EndElements\n']
-
-    # Total number of nodes in mesh
-    nnodes = (nelx + 1) * (nely + 1) * (nelz + 1)
-    # x, y and z coordinates of elements
-    xcoords = arange(nelx + 1)
-    ycoords = - arange(nely + 1)
-    zcoords = arange(nelz + 1)
-    # Total number of elements
-    nelms = nelx * nely * nelz
-
-    # Open, write and close the MSH file
-    with open(fname + '.msh', 'w') as outputfile:
-        # MSH header
-        outputfile.write(MSH_header)
-        # MSH nodes
-        outputfile.write(MSH_nodes[0])
-        outputfile.write(str(nnodes) + '\n')
-        nodenum = 1
-        for z in zcoords:
-            for x in xcoords:
-                for y in ycoords:
-                    outputfile.write(str(nodenum))
-                    outputfile.write(' ' + str(x) + ' ' + str(y) + ' ' + str(z) + '\n')
-                    nodenum = nodenum + 1
-        outputfile.write(MSH_nodes[1])
-        # MSH elements
-        outputfile.write(MSH_elements[0])
-        outputfile.write(str(nelms)+'\n')
-        # elm-number elm-type number-of-tags < tag > ... node-number-list
-        for elem in arange(1, nelms + 1):
-            outputfile.write(str(elem) + ' 5 0 ') # 5 is a 8-node hexahedron
-            nn = node_nums_3d(nelx, nely, nelz, elem)
-            outputfile.write(str(nn[0]) + ' ' + str(nn[1]) + ' ' + str(nn[3]) + ' ' + str(nn[2]) + ' ' + \
-                             str(nn[4]) + ' ' + str(nn[5]) + ' ' + str(nn[7]) + ' ' + str(nn[6]) + '\n')
-        outputfile.write(MSH_elements[1])
+    print("'create_3d_msh' will be removed in future, use 'create_grid_msh' instead.")
+    create_grid_msh(fname, nelx, nely, nelz)
 
 def create_msh(x, **kwargs):
     """
-    Create a Gmsh MSH file of a 2D or 3D NumPy array, with the densities.
+    Create a Gmsh MSH file of a result, i.e., a 2D or 3D NumPy array with the
+    densities. Use 'create_grid_msh' for the starting grid, without densities.
 
     Takes a 2D or 3D array as argument and saves the whole mesh, i.e., all the
     elements, also those without material. The elements are in two physical
@@ -388,7 +320,7 @@ def create_msh(x, **kwargs):
     # Change the default filename based on keyword arguments, if necessary:
     fname = _change_fname(fname_dict, kwargs)
     # Save the mesh:
-    _write_msh(x, fname, kwargs.get('scale', 1))
+    _write_msh(x.shape, fname, kwargs.get('scale', 1), x)
 
 def node_nums_2d(nelx, nely, en):
     """
@@ -756,15 +688,14 @@ def _write_3mf(points, triangles, fname):
         f.writestr('_rels/.rels', header + rels)
         f.writestr('3D/3dmodel.model', header + model)
 
-def _write_msh(x, fname, scale):
+def _write_msh(shape, fname, scale=1, x=None):
     """
-    Write all the elements and their densities to a Gmsh MSH file (version 2.2).
+    Write all the elements, and their densities if 'x' is given, to a Gmsh MSH
+    file (version 2.2).
 
     """
-    dim = x.ndim
-    if dim == 2:
-        x = x[None]  # one layer of elements
-    nelz, nely, nelx = x.shape
+    dim = len(shape)
+    nelz, nely, nelx = shape if dim == 3 else (1, *shape)  # one layer if 2D
     # Nodes and elements are numbered along Y (downwards), then X, then Z:
     k, i, j = indices((nelz + 1 if dim == 3 else 1, nelx + 1, nely + 1)).reshape(3, -1)
     nodes = column_stack([arange(1, k.size + 1), i * scale, -j * scale + 0.0, k * scale])
@@ -774,27 +705,32 @@ def _write_msh(x, fname, scale):
     corners = [first, first + 1, first + nely + 2, first + nely + 1]
     if dim == 3:
         corners += [corner + layer for corner in corners]
-    density = x[k, j, i]
-    nums = arange(1, density.size + 1)
-    group = where(density >= 0.5, 1, 2)
-    # Element type (3 = quadrangle, 5 = hexahedron), number of tags, and the
-    # tags, which are the physical group and the geometrical entity:
-    etype = full(nums.size, 3 if dim == 2 else 5)
-    elems = column_stack([nums, etype, full(nums.size, 2), group, group] + corners)
+    nums = arange(1, k.size + 1)
+    if x is None:
+        tags = [full(nums.size, 0)]
+    else:
+        density = x.reshape(nelz, nely, nelx)[k, j, i]
+        group = where(density >= 0.5, 1, 2)
+        # The number of tags, the physical group and the geometrical entity:
+        tags = [full(nums.size, 2), group, group]
+    etype = full(nums.size, 3 if dim == 2 else 5) #  quadrangle or hexahedron
+    elems = column_stack([nums, etype] + tags + corners)
     with open(fname, 'w') as f:
         f.write('$MeshFormat\n2.2 0 8\n$EndMeshFormat\n')
-        f.write('$PhysicalNames\n2\n%d 1 "solid"\n%d 2 "void"\n$EndPhysicalNames\n'
-                % (dim, dim))
+        if x is not None:
+            f.write('$PhysicalNames\n2\n%d 1 "solid"\n%d 2 "void"\n$EndPhysicalNames\n'
+                    % (dim, dim))
         f.write('$Nodes\n%d\n' % len(nodes))
         savetxt(f, nodes, fmt='%d %.10g %.10g %.10g')
         f.write('$EndNodes\n$Elements\n%d\n' % len(elems))
         savetxt(f, elems, fmt='%d')
-        # One string (name), one real (time) and three integers (time step,
-        # values per element and number of elements):
-        f.write('$EndElements\n$ElementData\n1\n"Density"\n1\n0.0\n3\n0\n1\n%d\n'
-                % len(elems))
-        savetxt(f, column_stack([nums, density]), fmt='%d %.6g')
-        f.write('$EndElementData\n')
+        f.write('$EndElements\n')
+        if x is not None:
+            # One string (name), one real (time) and three integers (time step,
+            # values per element and number of elements):
+            f.write('$ElementData\n1\n"Density"\n1\n0.0\n3\n0\n1\n%d\n' % len(elems))
+            savetxt(f, column_stack([nums, density]), fmt='%d %.6g')
+            f.write('$EndElementData\n')
 
 def _timestamp():
     """
