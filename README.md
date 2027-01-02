@@ -13,7 +13,7 @@ Please refer to the [ToPy Wiki](https://github.com/williamhunter/topy/wiki) for 
 An [example TPD file and solution/result](https://github.com/williamhunter/ToPy/wiki/Examples-of-ToPy-results)
 
 ## Installation
-ToPy requires Python 3.9 or newer. Its dependencies (NumPy, SciPy, matplotlib, ContourPy, SymPy and
+ToPy requires Python 3.11 or newer. Its dependencies (NumPy, SciPy, matplotlib, ContourPy, SymPy and
 PyVTK) are installed automatically:
 
 ```bash
