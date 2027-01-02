@@ -1,5 +1,5 @@
 # Requirements
-ToPy requires Python 3.9 or newer, on Windows, Linux or Mac. Download Python from
+ToPy requires Python 3.11 or newer, on Windows, Linux or Mac. Download Python from
 the official Python site.
 
 ToPy depends on the following packages, which are installed automatically when
