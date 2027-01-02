@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [v0.7.0] - 2027-01-02
 ### Added
 - Add `create_3d_surface`, which saves the closed surface of a 3D result as a
 3MF or STL file, for 3D printing and CAD. The final result of a 3D problem is now
@@ -14,6 +14,7 @@ the outline (2D) or surface (3D) of the final result. `create_2d_dxf` and
 `create_3d_surface` also return it.
 - Add `create_grid_msh`, which saves the starting grid of a 2D or 3D problem as a
 Gmsh MSH file, to find node and element numbers.
+- Solve a TPD file from any folder with `python -m topy <filename>.tpd`.
 ### Changed
 - ToPy now requires Python 3.11 or newer. Python 3.9 and 3.10 no longer get security
 updates.

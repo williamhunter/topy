@@ -97,11 +97,11 @@ DOF_PN: 3  #  Degrees of freedom per node, 3 for 3D, 2 for 2D and 1 for heat.
 #                     Z
 #
 # 1---5---9
-# | 1 | 5 |
+# | 1 | 4 |
 # 2---6---10
-# | 2 | 6 |
+# | 2 | 5 |
 # 3---7---11
-# | 3 | 7 |
+# | 3 | 6 |
 # 4---8---12
 #
 # Numbering of nodes and elements is from top to bottom, columnwise, starting

@@ -52,7 +52,7 @@ Python 2.7 version and solves some of the problems in the 'examples' folder. Use
 `pytest -m slow` to solve the others, which can take many hours.
 
 # Getting started
-See https://github.com/williamhunter/topy/wiki/Tutorials
+See https://github.com/williamhunter/topy/wiki/Getting-started
 
 # First run of ToPy
 ## Element stiffness matrices
@@ -79,10 +79,10 @@ following in your terminal:
 
 You won't (shouldn't) see it again, even if ToPy is updated, since these
 files shouldn't need to change. You can create the stiffness matrices without
-solving a problem by simply running 'optimise.py' in the 'scripts' folder.
+solving a problem by typing `python -c "import topy"`.
 
 --
 
 William Hunter
 Created: 2017-08-21
-Last update: 2026-12-31
+Last update: 2027-01-02
