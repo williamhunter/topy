@@ -14,6 +14,7 @@ the outline (2D) or surface (3D) of the final result. `create_2d_dxf` and
 `create_3d_surface` also return it.
 - Add `create_grid_msh`, which saves the starting grid of a 2D or 3D problem as a
 Gmsh MSH file, to find node and element numbers.
+- Solve a TPD file from any folder with `python -m topy <filename>.tpd`.
 ### Changed
 - ToPy now requires Python 3.11 or newer. Python 3.9 and 3.10 no longer get security
 updates.
