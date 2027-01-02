@@ -52,6 +52,39 @@ def test_mesh(tmp_path, shape, scale):
         assert np.linalg.det(edges) == pytest.approx(scale**3)
 
 
+def same_grid(grid, result):
+    """Check that the nodes and elements in two MSH files are the same."""
+    def section(lines, name):
+        return lines[lines.index("$" + name) + 2:lines.index("$End" + name)]
+
+    grid, result = grid.read_text().splitlines(), result.read_text().splitlines()
+    assert "$ElementData" not in grid and "$PhysicalNames" not in grid
+    assert section(grid, "Nodes") == section(result, "Nodes")
+    # Number, type, no tags and the nodes, a result also has two tags:
+    grid, result = section(grid, "Elements"), section(result, "Elements")
+    assert len(grid) == len(result)
+    for a, b in zip(grid, result):
+        a, b = a.split(), b.split()
+        assert a[:2] == b[:2] and a[2] == "0" and a[3:] == b[5:]
+
+
+@pytest.mark.parametrize("size", [(4, 3), (4, 3, 2)])
+def test_grid(tmp_path, size):
+    topy.create_grid_msh(str(tmp_path / "grid"), *size)
+    mesh(tmp_path, np.ones(size[::-1]))
+    same_grid(tmp_path / "grid.msh", tmp_path / "test_001.msh")
+
+
+def test_old_names(tmp_path, capsys):
+    topy.create_2d_msh(4, 3, str(tmp_path / "old2d"))
+    topy.create_3d_msh(4, 3, 2, str(tmp_path / "old3d"))
+    assert capsys.readouterr().out.count("use 'create_grid_msh' instead") == 2
+    topy.create_grid_msh(str(tmp_path / "new2d"), 4, 3)
+    topy.create_grid_msh(str(tmp_path / "new3d"), 4, 3, 2)
+    for dim in ("2d", "3d"):
+        assert (tmp_path / ("old%s.msh" % dim)).read_text() == (tmp_path / ("new%s.msh" % dim)).read_text()
+
+
 @pytest.mark.parametrize("nelz, images", [(0, "*.png"), (2, "*.vtk")])
 def test_optimise(tmp_path, nelz, images):
     config = {

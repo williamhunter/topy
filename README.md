@@ -76,6 +76,15 @@ LOAD_VALU_Y: -1
 This is also the file [minimal.tpd](https://github.com/williamhunter/topy/blob/master/templates/minimal.tpd). All the keywords are explained in
 [template.tpd](https://github.com/williamhunter/topy/blob/master/docs/template.tpd). Separate multiple values with semicolons, not commas or spaces.
 
+The loads and supports are at nodes, so you need their numbers. Save the starting grid as a `.msh` file and open it in
+[Gmsh](https://gmsh.info), where you can turn on the node and element numbers under _Tools > Options > Mesh_:
+
+```python
+import topy
+
+topy.create_grid_msh('my_grid', 60, 20)  # NUM_ELEM_X and NUM_ELEM_Y, and NUM_ELEM_Z if 3D
+```
+
 When the TPD file is defined, then the rest is simple:
 
 ```python
@@ -144,6 +153,21 @@ Each element is 1 unit in size. Use `create_2d_dxf` if you want another size, fo
 ```Python
 topy.create_2d_dxf(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
 ```
+
+For 3D problems, the surface of the final result is also saved as a `.3mf` file, for 3D printing or to open in a CAD
+package. It consists of triangles, it is not a model with smooth faces that you can edit. Each element is 1 mm in size. Use `create_3d_surface` if you want another
+size, or an STL file (which has no units):
+
+```Python
+topy.create_3d_surface(t.desvars, prefix='my_part', iternum=t.itercount, time='none', filetype='stl', scale=5)
+```
+
+Add `smooth=10` to smooth the surface. This makes members thinner, and those that are one element thick may almost disappear.
+
+The outline and the surface don't follow the edges of the elements, so their volume differs from the `VOL_FRAC` that you
+specified, especially if members are only a few elements thick. ToPy prints the volume fractions when it is done, for
+example `Volume fraction: 0.150 specified, 0.150 elements, 0.134 surface`. `create_2d_dxf` and `create_3d_surface` also
+return this value.
 
 The mesh of the final result, 2D and 3D, is also saved as a `.msh` file, which you can open in [Gmsh](https://gmsh.info).
 It has all the elements with their densities, in two physical groups: `solid` (a density of 0.5 and higher) and `void`.
