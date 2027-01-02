@@ -145,6 +145,21 @@ Each element is 1 unit in size. Use `create_2d_dxf` if you want another size, fo
 topy.create_2d_dxf(t.desvars, prefix='my_beam', iternum=t.itercount, time='none', scale=5)
 ```
 
+For 3D problems, the surface of the final result is also saved as a `.3mf` file, for 3D printing or to open in a CAD
+package. It consists of triangles, it is not a model with smooth faces that you can edit. Each element is 1 mm in size. Use `create_3d_surface` if you want another
+size, or an STL file (which has no units):
+
+```Python
+topy.create_3d_surface(t.desvars, prefix='my_part', iternum=t.itercount, time='none', filetype='stl', scale=5)
+```
+
+Add `smooth=10` to smooth the surface. This makes members thinner, and those that are one element thick may almost disappear.
+
+The outline and the surface don't follow the edges of the elements, so their volume differs from the `VOL_FRAC` that you
+specified, especially if members are only a few elements thick. ToPy prints the volume fractions when it is done, for
+example `Volume fraction: 0.150 specified, 0.150 elements, 0.134 surface`. `create_2d_dxf` and `create_3d_surface` also
+return this value.
+
 The mesh of the final result, 2D and 3D, is also saved as a `.msh` file, which you can open in [Gmsh](https://gmsh.info).
 It has all the elements with their densities, in two physical groups: `solid` (a density of 0.5 and higher) and `void`.
 Use `create_msh` if you want another element size:

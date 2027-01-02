@@ -6,9 +6,12 @@
 import os
 import sys
 from datetime import datetime
+from functools import lru_cache
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from contourpy import contour_generator
-from numpy import arange, asarray, column_stack, full, hstack, indices, pad, roll, savetxt, where
+from numpy import (arange, asarray, bincount, column_stack, concatenate, cross, full, hstack,
+                   indices, pad, roll, savetxt, sort, sqrt, unique, unravel_index, where, zeros)
 from pyvtk import CellData, LookupTable, Scalars, UnstructuredGrid, VtkData
 
 # Instruct matplotlib to use the 'Agg' if no display was detected, as matplotlib uses a GUI by default.
@@ -18,7 +21,7 @@ if not os.environ.get("DISPLAY"):
     matplotlib.use('Agg')
 from pylab import axis, close, cm, figure, imshow, savefig, title
 
-__all__ = ['create_2d_imag', 'create_2d_dxf', 'create_3d_geom', 'node_nums_2d', 'node_nums_3d',
+__all__ = ['create_2d_imag', 'create_2d_dxf', 'create_3d_geom', 'create_3d_surface', 'node_nums_2d', 'node_nums_3d',
 'create_2d_msh','create_3d_msh', 'create_msh']
 
 def create_2d_imag(x, **kwargs):
@@ -89,6 +92,9 @@ def create_2d_dxf(x, **kwargs):
     units. A 'dd-mm-yyyy-HHhMM' timestamp is automatically added to the filename
     unless the function is called with the time='none' keyword argument.
 
+    Returns the volume fraction, i.e., the area inside the outline divided by
+    that of the whole domain. It usually differs a bit from that of the elements.
+
     INPUTS:
         x -- M-by-N array (rows x columns)
 
@@ -116,7 +122,11 @@ def create_2d_dxf(x, **kwargs):
     fname = _change_fname(fname_dict, kwargs)
     # Save the outline:
     scale = kwargs.get('scale', 1)
-    _write_dxf([loop * scale for loop in _outline_2d(x)], fname)
+    loops = _outline_2d(x)
+    _write_dxf([loop * scale for loop in loops], fname)
+    # Holes run in the opposite direction, thus their areas are subtracted:
+    area = sum((a * roll(b, -1) - b * roll(a, -1)).sum() / 2 for a, b in (loop.T for loop in loops))
+    return abs(area) / asarray(x).size
 
 def create_3d_geom(x, **kwargs):
     """
@@ -158,6 +168,71 @@ def create_3d_geom(x, **kwargs):
     fname = _change_fname(fname_dict, kwargs)
     # Save the domain as geometry:
     _write_geom(x, fname)
+
+def create_3d_surface(x, **kwargs):
+    """
+    Create a file with the surface of a 3D NumPy array, for 3D printing and CAD.
+
+    Takes a 3D array as argument and saves the closed surface of the solid
+    region, and of the voids inside it, as triangles. The surface is where the
+    density is 0.5. It does not follow the faces of the elements, thus corners
+    are cut off and thin members lose some material. Solid elements that share
+    an edge are joined, those that share only a corner are not. The position is
+    the same as for 'create_msh' (negative Y is down) and each element is a
+    1x1x1 cube, unless the 'scale' keyword argument is used. No file is saved if
+    there is no solid region. A 'dd-mm-yyyy-HHhMM' timestamp is automatically
+    added to the filename unless the function is called with the time='none'
+    keyword argument.
+
+    Returns the volume fraction, i.e., the volume inside the surface divided by
+    that of the whole domain. It usually differs from that of the elements.
+
+    INPUTS:
+        x -- K-by-M-by-N array (depth x rows x columns)
+
+    OUTPUTS:
+        <filename>.<type>
+
+    OPTIONAL INPUTS (keyword arguments):
+        prefix -- A user given prefix for the file name; default is 'topy_3d'.
+        filetype -- '3mf' (the default), which is in millimetres, or 'stl',
+                    which has no units.
+        iternum -- A number that will be appended after the filename; default
+                   is 'nin'.
+        time -- If 'none', then NO timestamp will be added.
+        dir -- The directory in which to save the file.
+        scale -- The size of an element; default is 1.
+        smooth -- The number of times to smooth the surface, for example 10;
+                  default is 0. Flat faces at the domain's edge stay flat.
+                  Members become thinner, those that are one element thick may
+                  almost disappear, so check the volume fraction.
+
+    EXAMPLES:
+        >>> create_3d_surface(x, iternum=12, prefix='mbb_beam')
+        >>> create_3d_surface(x, prefix='test', filetype='stl', time='none', scale=5)
+
+    """
+    writers = {'3mf': _write_3mf, 'stl': _write_stl}
+    filetype = kwargs.get('filetype', '3mf')
+    if filetype not in writers:
+        raise ValueError("The file type must be '3mf' or 'stl', not '%s'." % filetype)
+    # Set the filename component defaults:
+    keys = ['dflt_prefix', 'dflt_iternum', 'dflt_timestamp', 'dflt_filetype']
+    values = ['topy_3d', 'nin', '_' + _timestamp(), filetype]
+    fname_dict = dict(list(zip(keys, values)))
+    # Change the default filename based on keyword arguments, if necessary:
+    fname = _change_fname(fname_dict, kwargs)
+    # Save the surface:
+    points, triangles = _surface_3d(x)
+    if not len(triangles):
+        print('No surface saved, there are no densities of 0.5 and higher.')
+        return 0.0
+    nelz, nely, nelx = asarray(x).shape
+    points = _smooth(points, triangles, (nelx, -nely, nelz), kwargs.get('smooth', 0))
+    writers[filetype](points * kwargs.get('scale', 1), triangles, fname)
+    # The volume is the sum of those between the origin and each triangle:
+    a, b, c = (points[corner] for corner in triangles.T)
+    return (a * cross(b, c)).sum() / 6 / (nelx * nely * nelz)
 
 def create_2d_msh(nelx, nely, fname):
     """
@@ -505,6 +580,181 @@ def _write_dxf(loops, fname):
     dxf += [(0, 'ENDSEC'), (0, 'EOF')]
     with open(fname, 'w') as f:
         f.writelines('%s\n%s\n' % pair for pair in dxf)
+
+def _surface_3d(x):
+    """
+    Return the points, an array of (x, y, z), and the triangles, an array of
+    three point numbers, of the closed surface around the regions with a density
+    of 0.5 and higher. The triangles face outwards.
+
+    This is the marching cubes method. The corners of each cube are the centres
+    of eight neighbouring elements, and a point of the surface lies on each edge
+    of the cube that has a solid and a void corner.
+
+    """
+    x = asarray(x, dtype=float)
+    # Repeat the elements at the edge, but at the domain's edge instead of half
+    # an element outside it. The surface is closed by a layer of void around
+    # that, in the same position, so that the domain's faces stay flat:
+    coords = [hstack([0, 0, arange(n) + 0.5, n, n]) for n in x.shape]
+    x = pad(x, 1, mode='edge') - 0.5
+    # Keep the surface slightly away from the corners of the cubes, otherwise
+    # points may coincide and parts of the surface touch each other:
+    x = where(abs(x) < 0.001, where(x < 0, -0.001, 0.001), x)
+    x = pad(x, 1, constant_values=-0.5)
+
+    # The case number of each cube, which has a bit for each solid corner:
+    nz, ny, nx = x.shape
+    solid = (x > 0).astype(int)
+    cases = sum(solid[k:nz - 1 + k, j:ny - 1 + j, i:nx - 1 + i] << (4 * k + 2 * j + i)
+                for k in (0, 1) for j in (0, 1) for i in (0, 1))
+    # The number in 'x' of a cube's first corner, and from there to the others:
+    first = arange(x.size).reshape(x.shape)[:-1, :-1, :-1]
+    corners = asarray([0, 1, nx, nx + 1]) #  rearmost face
+    corners = hstack([corners, corners + nx * ny])
+
+    # The cube edges (two corners) on which the points of each triangle lie:
+    table = _marching_cubes_table()
+    edges = [zeros((0, 3, 2), dtype=int)]
+    for case in unique(cases):
+        if table[case]:
+            cubes = first[cases == case]
+            edges.append((cubes[:, None, None, None] + corners[asarray(table[case])])
+                         .reshape(-1, 3, 2))
+    edges = sort(concatenate(edges), axis=2)
+    numbers, triangles = unique(edges[..., 0] * x.size + edges[..., 1], return_inverse=True)
+    a, b = divmod(numbers, x.size)
+
+    # Interpolate between the two corners, positive Y is up:
+    fraction = x.flat[a] / (x.flat[a] - x.flat[b])
+    points = []
+    for coord, i, j in zip(coords, unravel_index(a, x.shape), unravel_index(b, x.shape)):
+        points.append(coord[i] + fraction * (coord[j] - coord[i]))
+    points = column_stack([points[2], -points[1] + 0.0, points[0]])
+
+    # Merge the points that coincide at the domain's edge, and remove the
+    # triangles that have no area because of that:
+    points, numbers = unique(points, axis=0, return_inverse=True)
+    triangles = numbers.reshape(-1)[triangles.reshape(-1, 3)]
+    a, b, c = triangles.T
+    return points, triangles[(a != b) & (b != c) & (c != a)]
+
+def _smooth(points, triangles, corner, passes):
+    """
+    Return the points of a surface after smoothing it. The domain is between
+    (0, 0, 0) and the given corner, points on its faces stay on them.
+
+    This is Taubin's method. Each pass moves the points towards the average of
+    their neighbours, and then slightly further back, which limits shrinking.
+
+    """
+    # Each triangle edge is used once in each direction, thus this gives all the
+    # neighbours of each point:
+    start = triangles.T.reshape(-1)
+    end = roll(triangles, -1, axis=1).T.reshape(-1)
+    count = bincount(start, minlength=len(points))
+    free = (points != 0) & (points != corner)
+    for factor in (0.5, -0.53) * passes:
+        average = column_stack([bincount(start, xyz[end]) / count for xyz in points.T])
+        points = points + factor * (average - points) * free
+    return points
+
+@lru_cache(maxsize=None)
+def _marching_cubes_table():
+    """
+    Return a list with the triangles for each of the 256 cases of the marching
+    cubes method. A triangle is three cube edges, an edge is two corners.
+
+    The corners are numbered along X, then Y (downwards), then Z, and bit 'n' of
+    the case number is set if corner 'n' is solid.
+
+    """
+    # The corners of each face, counterclockwise if seen from outside the cube:
+    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+    def on_face(edge1, edge2):
+        return any(set(edge1 + edge2) <= set(face) for face in faces)
+
+    table = []
+    for case in range(256):
+        # Lines on the faces, from edge to edge, in the direction that makes the
+        # triangles face outwards. If only two opposite corners of a face are
+        # solid, they are joined:
+        lines = {}
+        for face in faces:
+            solid = [case >> corner & 1 for corner in face]
+            for i in range(4):
+                if solid[i - 1] and not solid[i]: #  first void corner
+                    j = i
+                    while not solid[(j + 1) % 4]:
+                        j += 1
+                    start = tuple(sorted((face[i - 1], face[i])))
+                    end = tuple(sorted((face[j % 4], face[(j + 1) % 4])))
+                    lines[end] = start
+        # Follow the lines around the cube and divide each loop into triangles:
+        triangles = []
+        while lines:
+            loop = list(lines.popitem())
+            while loop[-1] != loop[0]:
+                loop.append(lines.pop(loop[-1]))
+            loop.pop()
+            # A triangle edge may not lie on a face, unless it is a line, since
+            # the cube on the other side may then have the same triangle edge:
+            for n in range(len(loop)):
+                fan = loop[n:] + loop[:n]
+                if not any(on_face(fan[0], edge) for edge in fan[2:-1]):
+                    break
+            triangles += [(fan[0], fan[i], fan[i + 1]) for i in range(1, len(fan) - 1)]
+        table.append(triangles)
+    return table
+
+def _write_stl(points, triangles, fname):
+    """
+    Write triangles to a binary STL file.
+
+    """
+    corners = points[triangles]
+    normals = cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    data = zeros(len(triangles), dtype=[('normal', '<f4', 3), ('corners', '<f4', (3, 3)),
+                                        ('attribute', '<u2')])
+    data['normal'] = normals / sqrt((normals**2).sum(axis=1))[:, None]
+    data['corners'] = corners
+    with open(fname, 'wb') as f:
+        f.write(b'ToPy'.ljust(80))
+        f.write(asarray(len(data), dtype='<u4').tobytes())
+        f.write(data.tobytes())
+
+def _write_3mf(points, triangles, fname):
+    """
+    Write triangles to a 3MF file, in millimetres.
+
+    """
+    header = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    opc = 'http://schemas.openxmlformats.org/package/2006/'
+    types = ('<Types xmlns="' + opc + 'content-types">\n'
+             '<Default Extension="rels" ContentType="application/'
+             'vnd.openxmlformats-package.relationships+xml"/>\n'
+             '<Default Extension="model" ContentType="application/'
+             'vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n</Types>\n')
+    rels = ('<Relationships xmlns="' + opc + 'relationships">\n'
+            '<Relationship Id="rel0" Target="/3D/3dmodel.model" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n'
+            '</Relationships>\n')
+    vertex = '<vertex x="%.9g" y="%.9g" z="%.9g"/>\n'
+    triangle = '<triangle v1="%d" v2="%d" v3="%d"/>\n'
+    model = ('<model unit="millimeter" '
+             'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n'
+             '<resources>\n<object id="1" type="model">\n<mesh>\n<vertices>\n'
+             + ''.join(vertex % tuple(row) for row in points.tolist())
+             + '</vertices>\n<triangles>\n'
+             + ''.join(triangle % tuple(row) for row in triangles.tolist())
+             + '</triangles>\n</mesh>\n</object>\n</resources>\n'
+             '<build>\n<item objectid="1"/>\n</build>\n</model>\n')
+    # A 3MF file is a zip file with these three XML files:
+    with ZipFile(fname, 'w', ZIP_DEFLATED) as f:
+        f.writestr('[Content_Types].xml', header + types)
+        f.writestr('_rels/.rels', header + rels)
+        f.writestr('3D/3dmodel.model', header + model)
 
 def _write_msh(x, fname, scale):
     """

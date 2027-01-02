@@ -54,6 +54,14 @@ def test_hole(tmp_path):
     np.testing.assert_allclose(loops[0].max(axis=0), (20, -5), atol=0.01)
 
 
+def test_volume_fraction(tmp_path):
+    x = np.ones((20, 30))
+    x[5:15, 10:20] = 0.001
+    fraction = topy.create_2d_dxf(x, prefix="a", iternum=1, time="none", dir=str(tmp_path), scale=3)
+    assert fraction == pytest.approx((600 - 98) / 600, abs=0.001)
+    assert topy.create_2d_dxf(np.zeros((3, 4)), dir=str(tmp_path)) == 0
+
+
 def test_position(tmp_path):
     x = np.zeros((10, 10))
     x[:3, :4] = 1  # upper left corner
@@ -62,7 +70,7 @@ def test_position(tmp_path):
     np.testing.assert_allclose(loop.max(axis=0), (4, 0))
 
 
-def test_optimise(tmp_path):
+def test_optimise(tmp_path, caplog):
     t = topy.Topology(config={
         "PROB_TYPE": "comp", "PROB_NAME": "beam", "ETA": "0.5", "DOF_PN": 2,
         "VOL_FRAC": 0.5, "FILT_RAD": 1.5, "P_FAC": 3, "ELEM_K": "Q4",
@@ -74,3 +82,4 @@ def test_optimise(tmp_path):
     assert len(list(tmp_path.glob("*.png"))) == 3
     assert [f.name for f in tmp_path.glob("*.dxf")] == ["beam_003.dxf"]
     assert read_dxf(tmp_path / "beam_003.dxf")
+    assert "Volume fraction: 0.500 specified, 0.500 elements, " in caplog.text

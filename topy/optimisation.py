@@ -73,7 +73,9 @@ def optimise(topology, save=True, dir='./iterations'):
             _optimise(topology)
     te = time()
 
-    # Save the final design domain as a mesh, and its outline for CAD if 2D:
+    fractions = '%.3f specified, %.3f elements' % (topology.volfrac, topology.desvars.mean())
+    # Save the final design domain as a mesh, and its outline (2D) or surface
+    # (3D) for CAD and 3D printing:
     if save:
         params = {
             'prefix': topology.probname,
@@ -83,11 +85,15 @@ def optimise(topology, save=True, dir='./iterations'):
         }
         create_msh(topology.desvars, **params)
         if not topology.nelz:
-            create_2d_dxf(topology.desvars, **params)
+            fractions += ', %.3f outline' % create_2d_dxf(topology.desvars, **params)
+        else:
+            fractions += ', %.3f surface' % create_3d_surface(topology.desvars, **params)
 
     # Print solid-void ratio info:
     logger.info('\nSolid plus void to total elements fraction = %3.5f' %\
         (topology.svtfrac))
+    # The outline or surface is smooth, so its volume differs from the elements:
+    logger.info('Volume fraction: ' + fractions)
     # Print iteration info:
 
     logger.info('%d iterations took %3.3f minutes (%3.3f seconds/iteration)'\
